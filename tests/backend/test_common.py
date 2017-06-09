@@ -31,3 +31,9 @@ def test_shift():
     y = keras_rcnn.backend.shift((14, 14), 16).shape
 
     assert x == y
+
+def test_inside_image():
+    y_pred = numpy.array([[0, 0, 0, 0], [1, 2, 3, 4], [-1, 3, 5, 0], [1, 2, 3, 400]])
+    img_info = (100, 200, 1)
+    inds_inside = numpy.array([1, 1, 0, 0])
+    assert inds_inside, y_pred[inds_inside] == keras_rcnn.backend._inside_image(y_pred, img_info)

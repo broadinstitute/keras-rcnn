@@ -76,6 +76,24 @@ def shift(shape, stride):
 
     return bbox
 
+def _inside_image(y_pred, img_info):
+    """
+    Calc indicies of anchors which are located completely inside of the image
+    whose size is specified by img_info ((height, width, scale)-shaped array).
+
+    :param y_pred: anchors
+    :param img_info:
+
+    :return:
+    """
+    inds_inside = np.where(
+        (y_pred[:, 0] >= 0) &
+        (y_pred[:, 1] >= 0) &
+        (y_pred[:, 2] < img_info[1]) &  # width
+        (y_pred[:, 3] < img_info[0])  # height
+    )[0]
+
+    return inds_inside, y_pred[inds_inside]
 
 def _mkanchors(ws, hs, x_ctr, y_ctr):
     """
