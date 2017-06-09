@@ -26,11 +26,13 @@ def test_regression():
 
 
 def test_encode():
-    y_true = numpy.zeros((84, 18))
+    y_true = numpy.zeros((84, 72))
 
-    y_pred_classification = numpy.zeros((84, 9))
+    features = (7, 7)
 
-    bbox_labels, bbox_reg_targets, inds_inside, n_all_bbox = keras.losses.rpn.encode(y_true, y_pred_classification)
+    image_shape = (224, 224)
+
+    bbox_labels, bbox_reg_targets, inds_inside, n_all_bbox = keras.losses.rpn.encode(features, image_shape, y_true)
 
     assert bbox_labels.shape == (84, )
 
