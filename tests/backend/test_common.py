@@ -1,6 +1,7 @@
 import keras_rcnn.backend
 import numpy
 import numpy.testing
+import keras
 
 
 def test_anchor():
@@ -32,8 +33,54 @@ def test_shift():
 
     assert x == y
 
-def test_inside_image():
-    y_pred = numpy.array([[0, 0, 0, 0], [1, 2, 3, 4], [-1, 3, 5, 0], [1, 2, 3, 400]])
-    img_info = (100, 200, 1)
-    inds_inside = numpy.array([1, 1, 0, 0])
-    assert inds_inside, y_pred[inds_inside] == keras_rcnn.backend._inside_image(y_pred, img_info)
+
+def test_inside_image(self, anchor_layer, img_info):
+    all_anchors = anchor_layer.shifted_anchors
+
+    inds_inside, all_inside_anchors = anchor_layer._inside_image(all_anchors, img_info)
+
+    assert inds_inside.shape == (84,)
+
+    assert all_inside_anchors.shape == (84, 4)
+
+
+def test_overlapping(self, anchor_layer, gt_boxes, img_info):
+    all_anchors = anchor_layer.shifted_anchors
+
+    inds_inside, all_inside_anchors = anchor_layer._inside_image(all_anchors, img_info)
+
+    argmax_overlaps_inds, max_overlaps, gt_argmax_overlaps_inds = anchor_layer._overlapping(gt_boxes, all_inside_anchors, inds_inside)
+
+    assert argmax_overlaps_inds.shape == (84, )
+
+    assert max_overlaps.shape == (84, )
+
+    assert gt_argmax_overlaps_inds.shape == (91, )
+
+
+def test_label(self, anchor_layer, feat_h, feat_w, gt_boxes, img_info):
+    all_bbox = keras_rcnn.backend.shift((feat_h, feat_w), anchor_layer.stride)
+
+    inds_inside, all_inside_bbox = anchor_layer._inside_image(all_bbox, img_info)
+
+    argmax_overlaps_inds, bbox_labels = anchor_layer._label(gt_boxes, all_inside_bbox, inds_inside)
+
+    assert argmax_overlaps_inds.shape == (84, )
+
+    assert bbox_labels.shape == (84, )
+
+
+def test_regression(self, anchor_layer, gt_boxes):
+    _, y_true, inds_inside, _ = anchor_layer.call(gt_boxes)
+
+    y_true = keras.backend.eval(y_true)
+
+    # anchor_layer.regression(y_true, y_pred, inds_inside)
+
+    assert True
+
+
+def test_compute_output_shape(self, anchor_layer):
+    assert anchor_layer.compute_output_shape((14, 14)) == (None, None, 4)
+
+
