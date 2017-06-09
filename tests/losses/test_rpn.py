@@ -25,6 +25,21 @@ def test_regression():
     assert numpy.isclose(expected_loss, loss)
 
 
+def test_encode():
+    y_true = numpy.zeros((84, 18))
+
+    y_pred_classification = numpy.zeros((84, 9))
+
+    bbox_labels, bbox_reg_targets, inds_inside, n_all_bbox = keras.losses.rpn.encode(y_true, y_pred_classification)
+
+    assert bbox_labels.shape == (84, )
+
+    assert keras.backend.int_shape(bbox_reg_targets) == (84, 4)
+
+    assert inds_inside.shape == (84, )
+
+    assert n_all_bbox == 1764
+
 # def test_proposal():
 #     anchors = 9
 #

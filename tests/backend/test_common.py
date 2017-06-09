@@ -33,21 +33,25 @@ def test_shift():
 
     assert x == y
 
+def test_inside_image():
+    stride = 16
+    features = (224, 224)
 
-def test_inside_image(self, anchor_layer, img_info):
-    all_anchors = anchor_layer.shifted_anchors
+    all_anchors = keras_rcnn.backend.shift(features, stride)
 
-    inds_inside, all_inside_anchors = anchor_layer._inside_image(all_anchors, img_info)
+    img_info = (224, 224, 1)
+
+    inds_inside, all_inside_anchors = keras_rcnn.backend._inside_image(all_anchors, img_info)
 
     assert inds_inside.shape == (84,)
 
     assert all_inside_anchors.shape == (84, 4)
 
-
-def test_overlapping(self, anchor_layer, gt_boxes, img_info):
+'''
+def test_overlapping(anchor_layer, gt_boxes, img_info):
     all_anchors = anchor_layer.shifted_anchors
 
-    inds_inside, all_inside_anchors = anchor_layer._inside_image(all_anchors, img_info)
+    inds_inside, all_inside_anchors = keras_rcnn.backend._overlapping(all_anchors, img_info)
 
     argmax_overlaps_inds, max_overlaps, gt_argmax_overlaps_inds = anchor_layer._overlapping(gt_boxes, all_inside_anchors, inds_inside)
 
@@ -58,7 +62,7 @@ def test_overlapping(self, anchor_layer, gt_boxes, img_info):
     assert gt_argmax_overlaps_inds.shape == (91, )
 
 
-def test_label(self, anchor_layer, feat_h, feat_w, gt_boxes, img_info):
+def test_label(anchor_layer, feat_h, feat_w, gt_boxes, img_info):
     all_bbox = keras_rcnn.backend.shift((feat_h, feat_w), anchor_layer.stride)
 
     inds_inside, all_inside_bbox = anchor_layer._inside_image(all_bbox, img_info)
@@ -70,7 +74,7 @@ def test_label(self, anchor_layer, feat_h, feat_w, gt_boxes, img_info):
     assert bbox_labels.shape == (84, )
 
 
-def test_regression(self, anchor_layer, gt_boxes):
+def test_regression(anchor_layer, gt_boxes):
     _, y_true, inds_inside, _ = anchor_layer.call(gt_boxes)
 
     y_true = keras.backend.eval(y_true)
@@ -80,7 +84,7 @@ def test_regression(self, anchor_layer, gt_boxes):
     assert True
 
 
-def test_compute_output_shape(self, anchor_layer):
+def test_compute_output_shape(anchor_layer):
     assert anchor_layer.compute_output_shape((14, 14)) == (None, None, 4)
-
+'''
 

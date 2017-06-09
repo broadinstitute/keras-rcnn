@@ -7,14 +7,14 @@ def separate_pred(y_pred):
     return y_pred[:, :, :, :-4*n_anchors], y_pred[:, :, :, -4*n_anchors:]
 
 
-def encode(y_true, y_pred_classification):
+def encode(features, image_shape, y_true, stride = 16):
     shifted_anchors = keras_rcnn.backend.shift(features, stride)
     inds_inside, all_inside_bbox = keras_rcnn.backend._inside_image(shifted_anchors, image_shape)
 
-    argmax_overlaps_inds, bbox_labels = keras_rcnn.backend._label(inputs, all_inside_bbox, inds_inside)
+    argmax_overlaps_inds, bbox_labels = keras_rcnn.backend._label(y_true, all_inside_bbox, inds_inside)
 
     # Convert fixed anchors in (x, y, w, h) to (dx, dy, dw, dh)
-    gt_boxes = inputs[argmax_overlaps_inds]
+    gt_boxes = y_true[argmax_overlaps_inds]
 
     bbox_reg_targets = keras_rcnn.backend.bbox_transform(all_inside_bbox, gt_boxes)
 
