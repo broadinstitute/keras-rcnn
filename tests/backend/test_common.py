@@ -33,9 +33,10 @@ def test_shift():
 
     assert x == y
 
+
 def test_inside_image():
     stride = 16
-    features = (224, 224)
+    features = (7, 7)
 
     all_anchors = keras_rcnn.backend.shift(features, stride)
 
@@ -47,13 +48,18 @@ def test_inside_image():
 
     assert all_inside_anchors.shape == (84, 4)
 
-'''
-def test_overlapping(anchor_layer, gt_boxes, img_info):
-    all_anchors = anchor_layer.shifted_anchors
 
-    inds_inside, all_inside_anchors = keras_rcnn.backend._overlapping(all_anchors, img_info)
+def test_overlapping():
+    stride = 16
+    features = (7, 7)
+    img_info = (224, 224, 1)
+    gt_boxes = numpy.zeros((84, 72))
 
-    argmax_overlaps_inds, max_overlaps, gt_argmax_overlaps_inds = anchor_layer._overlapping(gt_boxes, all_inside_anchors, inds_inside)
+    all_anchors = keras_rcnn.backend.shift(features, stride)
+
+    inds_inside, all_inside_anchors = keras_rcnn.backend.overlapping(all_anchors, img_info)
+
+    argmax_overlaps_inds, max_overlaps, gt_argmax_overlaps_inds = keras_rcnn.backend.overlapping(gt_boxes, all_inside_anchors, inds_inside)
 
     assert argmax_overlaps_inds.shape == (84, )
 
@@ -62,18 +68,23 @@ def test_overlapping(anchor_layer, gt_boxes, img_info):
     assert gt_argmax_overlaps_inds.shape == (91, )
 
 
-def test_label(anchor_layer, feat_h, feat_w, gt_boxes, img_info):
-    all_bbox = keras_rcnn.backend.shift((feat_h, feat_w), anchor_layer.stride)
+def test_label():
+    stride = 16
+    feat_h, feat_w = (7, 7)
+    img_info = (224, 224, 1)
+    gt_boxes = numpy.zeros((84, 72))
 
-    inds_inside, all_inside_bbox = anchor_layer._inside_image(all_bbox, img_info)
+    all_bbox = keras_rcnn.backend.shift((feat_h, feat_w), stride)
 
-    argmax_overlaps_inds, bbox_labels = anchor_layer._label(gt_boxes, all_inside_bbox, inds_inside)
+    inds_inside, all_inside_bbox = keras_rcnn.backend.inside_image(all_bbox, img_info)
+
+    argmax_overlaps_inds, bbox_labels = keras_rcnn.backend.label(gt_boxes, all_inside_bbox, inds_inside)
 
     assert argmax_overlaps_inds.shape == (84, )
 
     assert bbox_labels.shape == (84, )
 
-
+'''
 def test_regression(anchor_layer, gt_boxes):
     _, y_true, inds_inside, _ = anchor_layer.call(gt_boxes)
 

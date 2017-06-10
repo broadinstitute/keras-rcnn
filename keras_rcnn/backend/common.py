@@ -76,6 +76,7 @@ def shift(shape, stride):
 
     return bbox
 
+
 def inside_image(y_pred, img_info):
     """
     Calc indicies of anchors which are located completely inside of the image
@@ -94,6 +95,7 @@ def inside_image(y_pred, img_info):
     )[0]
 
     return inds_inside, y_pred[inds_inside]
+
 
 def _mkanchors(ws, hs, x_ctr, y_ctr):
     """

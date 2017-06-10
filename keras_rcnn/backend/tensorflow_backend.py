@@ -1,9 +1,13 @@
 import keras.backend
 import numpy
 import tensorflow
-
 import keras_rcnn.backend
 
+
+RPN_NEGATIVE_OVERLAP = 0.3
+RPN_POSITIVE_OVERLAP = 0.7
+RPN_FG_FRACTION = 0.5
+RPN_BATCHSIZE = 256
 
 def bbox_transform_inv(shifted, boxes):
     if boxes.shape[0] == 0:
@@ -136,3 +140,114 @@ def bbox_overlaps(boxes, query_boxes):
                     overlaps[n, k] = iw * ih / ua
 
     return overlaps
+
+
+def overlapping(y_true, y_pred, inds_inside):
+    """
+    overlaps between the anchors and the gt boxes
+
+    :param y_pred: anchors
+    :param y_true:
+    :param inds_inside:
+
+    :return:
+    """
+    overlaps = bbox_overlaps(y_pred, y_true[:, :4])
+
+    argmax_overlaps_inds = overlaps.argmax(axis=1)
+    gt_argmax_overlaps_inds = overlaps.argmax(axis=0)
+
+    max_overlaps = overlaps[numpy.arange(len(inds_inside)), argmax_overlaps_inds]
+
+    gt_max_overlaps = overlaps[gt_argmax_overlaps_inds, numpy.arange(overlaps.shape[1])]
+
+    gt_argmax_overlaps_inds = numpy.where(overlaps == gt_max_overlaps)[0]
+
+    return argmax_overlaps_inds, max_overlaps, gt_argmax_overlaps_inds
+
+
+def balance(labels):
+    """
+
+    :param labels:
+
+    :return:
+    """
+    # subsample positive labels if we have too many
+    labels = subsample_positive_labels(labels)
+
+    # subsample negative labels if we have too many
+    labels = subsample_negative_labels(labels)
+
+    return labels
+
+
+def subsample_positive_labels(labels):
+    """
+
+    :param labels:
+
+    :return:
+    """
+    num_fg = int(RPN_FG_FRACTION * RPN_BATCHSIZE)
+
+    fg_inds = numpy.where(labels == 1)[0]
+
+    if len(fg_inds) > num_fg:
+        size = int(len(fg_inds) - num_fg)
+
+        labels[numpy.random.choice(fg_inds, size, replace=False)] = -1
+
+    return labels
+
+
+def subsample_negative_labels(labels):
+    """
+
+    :param labels:
+
+    :return:
+    """
+    num_bg = RPN_BATCHSIZE - numpy.sum(labels[labels == 1])
+
+    bg_inds = numpy.where(labels == 0)[0]
+
+    if len(bg_inds) > num_bg:
+        size = bg_inds.shape[0] - num_bg
+
+        labels[numpy.random.choice(bg_inds, size, replace=False)] = -1
+
+    return labels
+
+
+def label(y_true, y_pred, inds_inside):
+    """
+    Create bbox labels.
+    label: 1 is positive, 0 is negative, -1 is dont care
+
+    :param inds_inside:
+    :param y_pred: anchors
+    :param y_true:
+
+    :return:
+    """
+    # assign ignore labels first
+    labels = numpy.ones((len(inds_inside),), dtype=numpy.int32) * -1
+
+    argmax_overlaps_inds, max_overlaps, gt_argmax_overlaps_inds = overlapping(y_true, y_pred, inds_inside)
+
+    # assign bg labels first so that positive labels can clobber them
+    labels[max_overlaps < RPN_NEGATIVE_OVERLAP] = 0
+
+    # fg label: for each gt, anchor with highest overlap
+    labels[gt_argmax_overlaps_inds] = 1
+
+    # fg label: above threshold IOU
+    labels[max_overlaps >= RPN_POSITIVE_OVERLAP] = 1
+
+    # assign bg labels last so that negative labels can clobber positives
+    labels[max_overlaps < RPN_NEGATIVE_OVERLAP] = 0
+
+    labels = balance(labels)
+
+    return argmax_overlaps_inds, labels
