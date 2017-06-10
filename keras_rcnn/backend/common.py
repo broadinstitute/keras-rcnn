@@ -76,7 +76,7 @@ def shift(shape, stride):
 
     return bbox
 
-def _inside_image(y_pred, img_info):
+def inside_image(y_pred, img_info):
     """
     Calc indicies of anchors which are located completely inside of the image
     whose size is specified by img_info ((height, width, scale)-shaped array).

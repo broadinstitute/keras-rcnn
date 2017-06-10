@@ -41,7 +41,7 @@ def test_inside_image():
 
     img_info = (224, 224, 1)
 
-    inds_inside, all_inside_anchors = keras_rcnn.backend._inside_image(all_anchors, img_info)
+    inds_inside, all_inside_anchors = keras_rcnn.backend.inside_image(all_anchors, img_info)
 
     assert inds_inside.shape == (84,)
 
