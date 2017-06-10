@@ -36,7 +36,7 @@ def test_shift():
 
 def test_inside_image():
     stride = 16
-    features = (7, 7)
+    features = (14, 14)
 
     all_anchors = keras_rcnn.backend.shift(features, stride)
 
@@ -44,16 +44,16 @@ def test_inside_image():
 
     inds_inside, all_inside_anchors = keras_rcnn.backend.inside_image(all_anchors, img_info)
 
-    assert inds_inside.shape == (441,)
+    assert inds_inside.shape == (84,)
 
-    assert all_inside_anchors.shape == (441, 4)
+    assert all_inside_anchors.shape == (84, 4)
 
 
 def test_overlapping():
-    stride = 12
-    features = (7, 7)
+    stride = 16
+    features = (14, 14)
     img_info = (224, 224, 1)
-    gt_boxes = numpy.zeros((84, 4))
+    gt_boxes = numpy.zeros((91, 4))
 
     all_anchors = keras_rcnn.backend.shift(features, stride)
 
@@ -69,10 +69,10 @@ def test_overlapping():
 
 
 def test_label():
-    stride = 12
-    feat_h, feat_w = (7, 7)
+    stride = 16
+    feat_h, feat_w = (14, 14)
     img_info = (224, 224, 1)
-    gt_boxes = numpy.zeros((84, 4))
+    gt_boxes = numpy.zeros((91, 4))
 
     all_bbox = keras_rcnn.backend.shift((feat_h, feat_w), stride)
 
