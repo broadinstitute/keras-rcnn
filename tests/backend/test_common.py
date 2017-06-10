@@ -57,7 +57,7 @@ def test_overlapping():
 
     all_anchors = keras_rcnn.backend.shift(features, stride)
 
-    inds_inside, all_inside_anchors = keras_rcnn.backend.overlapping(all_anchors, img_info)
+    inds_inside, all_inside_anchors = keras_rcnn.backend.inside_image(all_anchors, img_info)
 
     argmax_overlaps_inds, max_overlaps, gt_argmax_overlaps_inds = keras_rcnn.backend.overlapping(gt_boxes, all_inside_anchors, inds_inside)
 
