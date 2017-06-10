@@ -86,7 +86,7 @@ def inside_image(y_pred, img_info):
 
     :return:
     """
-    inds_inside = np.where(
+    inds_inside = numpy.where(
         (y_pred[:, 0] >= 0) &
         (y_pred[:, 1] >= 0) &
         (y_pred[:, 2] < img_info[1]) &  # width
