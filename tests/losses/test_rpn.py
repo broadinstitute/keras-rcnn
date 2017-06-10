@@ -1,7 +1,6 @@
 import keras.backend
 import keras.utils
 import numpy
-
 import keras_rcnn.losses.rpn
 
 
@@ -32,7 +31,7 @@ def test_encode():
 
     image_shape = (224, 224)
 
-    bbox_labels, bbox_reg_targets, inds_inside, n_all_bbox = keras.losses.rpn.encode(features, image_shape, y_true)
+    bbox_labels, bbox_reg_targets, inds_inside, n_all_bbox = keras_rcnn.losses.rpn.encode(features, image_shape, y_true)
 
     assert bbox_labels.shape == (84, )
 
