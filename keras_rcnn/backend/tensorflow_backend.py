@@ -261,7 +261,7 @@ def shift(shape, stride):
     shift_x, shift_y = tensorflow.meshgrid(shift_x, shift_y)
 
     shifts = tensorflow.concat((tensorflow.reshape(shift_x, [-1]), tensorflow.reshape(shift_y, [-1]), tensorflow.reshape(shift_x, [-1]), tensorflow.reshape(shift_y, [-1])), axis = 0)
-    shifts = shifts.transpose()
+    shifts = tensorflow.transpose(shifts)
 
     anchors = keras_rcnn.backend.anchor()
 
