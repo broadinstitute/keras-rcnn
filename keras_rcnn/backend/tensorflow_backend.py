@@ -123,7 +123,7 @@ def bbox_overlaps(boxes, query_boxes):
     N = boxes.shape[0]
     K = query_boxes.shape[0]
 
-    overlaps = numpy.zeros((N, K), dtype=numpy.float)
+    overlaps = tensorflow.zeros((N, K), dtype=tensorflow.float32)
 
     for k in range(K):
         box_area = ((query_boxes[k, 2] - query_boxes[k, 0] + 1) * (query_boxes[k, 3] - query_boxes[k, 1] + 1))
@@ -157,7 +157,7 @@ def overlapping(y_true, y_pred, inds_inside):
     argmax_overlaps_inds = overlaps.argmax(axis=1)
     gt_argmax_overlaps_inds = overlaps.argmax(axis=0)
 
-    max_overlaps = overlaps[numpy.arange(len(inds_inside)), argmax_overlaps_inds]
+    max_overlaps = overlaps[keras.backend.arange(len(inds_inside)), argmax_overlaps_inds]
 
     return argmax_overlaps_inds, max_overlaps, gt_argmax_overlaps_inds
 
@@ -187,12 +187,14 @@ def subsample_positive_labels(labels):
     """
     num_fg = int(RPN_FG_FRACTION * RPN_BATCHSIZE)
 
-    fg_inds = numpy.where(labels == 1)[0]
+    fg_inds = tensorflow.where(labels == 1)[0]
 
     if len(fg_inds) > num_fg:
         size = int(len(fg_inds) - num_fg)
 
-        labels[numpy.random.choice(fg_inds, size, replace=False)] = -1
+        elems = tensorflow.gather(fg_inds, tensorflow.multinomial(tensorflow.ones(len(fg_inds))[:, tensorflow.newaxis], size))
+        numpy.random.choice(fg_inds, size, replace=False)
+        labels[elems] = -1 #TODO: change item assignment
 
     return labels
 
@@ -204,14 +206,16 @@ def subsample_negative_labels(labels):
 
     :return:
     """
-    num_bg = RPN_BATCHSIZE - numpy.sum(labels[labels == 1])
+    num_bg = RPN_BATCHSIZE - tensorflow.reduce_sum(labels[labels == 1])
 
-    bg_inds = numpy.where(labels == 0)[0]
+    bg_inds = tensorflow.where(labels == 0)[0]
 
     if len(bg_inds) > num_bg:
         size = bg_inds.shape[0] - num_bg
 
-        labels[numpy.random.choice(bg_inds, size, replace=False)] = -1
+        elems = tensorflow.gather(bg_inds, tensorflow.multinomial(tensorflow.ones(len(bg_inds))[:, tensorflow.newaxis], size))
+        numpy.random.choice(bg_inds, size, replace=False)
+        labels[elems] = -1
 
     return labels
 
@@ -228,7 +232,7 @@ def label(y_true, y_pred, inds_inside):
     :return:
     """
     # assign ignore labels first
-    labels = numpy.ones((len(inds_inside),), dtype=numpy.int32) * -1
+    labels = tensorflow.ones((len(inds_inside),), dtype=tensorflow.int32) * -1
 
     argmax_overlaps_inds, max_overlaps, gt_argmax_overlaps_inds = overlapping(y_true, y_pred, inds_inside)
 
@@ -247,3 +251,47 @@ def label(y_true, y_pred, inds_inside):
     labels = balance(labels)
 
     return argmax_overlaps_inds, labels
+
+
+def shift(shape, stride):
+
+    shift_x = keras.backend.arange(0, shape[0]) * stride
+    shift_y = keras.backend.arange(0, shape[1]) * stride
+
+    shift_x, shift_y = tensorflow.meshgrid(shift_x, shift_y)
+
+    shifts = tensorflow.concat((shift_x.ravel(), shift_y.ravel(), shift_x.ravel(), shift_y.ravel()), axis = 0)
+    shifts = shifts.transpose()
+
+    anchors = keras_rcnn.backend.anchor()
+
+    # Create all bbox
+    number_of_anchors = len(anchors)
+
+    k = len(shifts)  # number of base points = feat_h * feat_w
+
+    bbox = anchors.reshape(1, number_of_anchors, 4) + shifts.reshape(k, 1, 4)
+
+    bbox = bbox.reshape(k * number_of_anchors, 4)
+
+    return bbox
+
+
+def inside_image(y_pred, img_info):
+    """
+    Calc indicies of anchors which are located completely inside of the image
+    whose size is specified by img_info ((height, width, scale)-shaped array).
+
+    :param y_pred: anchors
+    :param img_info:
+
+    :return:
+    """
+    inds_inside = tensorflow.where(
+        (y_pred[:, 0] >= 0) &
+        (y_pred[:, 1] >= 0) &
+        (y_pred[:, 2] < img_info[1]) &  # width
+        (y_pred[:, 3] < img_info[0])  # height
+    )[0]
+
+    return inds_inside, y_pred[inds_inside]

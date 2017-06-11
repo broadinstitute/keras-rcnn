@@ -55,60 +55,18 @@ def clip(boxes, shape):
     return keras.backend.concatenate(proposals)
 
 
-def shift(shape, stride):
-    shift_x = numpy.arange(0, shape[0]) * stride
-    shift_y = numpy.arange(0, shape[1]) * stride
-
-    shift_x, shift_y = numpy.meshgrid(shift_x, shift_y)
-
-    shifts = numpy.vstack((shift_x.ravel(), shift_y.ravel(), shift_x.ravel(), shift_y.ravel())).transpose()
-
-    anchors = anchor()
-
-    # Create all bbox
-    number_of_anchors = len(anchors)
-
-    k = len(shifts)  # number of base points = feat_h * feat_w
-
-    bbox = anchors.reshape(1, number_of_anchors, 4) + shifts.reshape(k, 1, 4)
-
-    bbox = bbox.reshape(k * number_of_anchors, 4)
-
-    return bbox
-
-
-def inside_image(y_pred, img_info):
-    """
-    Calc indicies of anchors which are located completely inside of the image
-    whose size is specified by img_info ((height, width, scale)-shaped array).
-
-    :param y_pred: anchors
-    :param img_info:
-
-    :return:
-    """
-    inds_inside = numpy.where(
-        (y_pred[:, 0] >= 0) &
-        (y_pred[:, 1] >= 0) &
-        (y_pred[:, 2] < img_info[1]) &  # width
-        (y_pred[:, 3] < img_info[0])  # height
-    )[0]
-
-    return inds_inside, y_pred[inds_inside]
-
-
 def _mkanchors(ws, hs, x_ctr, y_ctr):
     """
     Given a vector of widths (ws) and heights (hs) around a center
     (x_ctr, y_ctr), output a set of anchors (windows).
     """
+    ws = keras.backend.expand_dims(ws, axis=1)
+    hs = keras.backend.expand_dims(hs, axis=1)
 
-    ws = ws[:, numpy.newaxis]
-    hs = hs[:, numpy.newaxis]
-    anchors = numpy.hstack((x_ctr - 0.5 * (ws - 1),
+    anchors = keras.backend.concatenate((x_ctr - 0.5 * (ws - 1),
                             y_ctr - 0.5 * (hs - 1),
                             x_ctr + 0.5 * (ws - 1),
-                            y_ctr + 0.5 * (hs - 1)))
+                            y_ctr + 0.5 * (hs - 1)), axis = 1)
     return anchors
 
 
@@ -120,8 +78,8 @@ def _ratio_enum(anchor, ratios):
     w, h, x_ctr, y_ctr = _whctrs(anchor)
     size = w * h
     size_ratios = size / ratios
-    ws = numpy.round(numpy.sqrt(size_ratios))
-    hs = numpy.round(ws * ratios)
+    ws = keras.backend.round(keras.backend.sqrt(size_ratios))
+    hs = keras.backend.round(ws * ratios)
     anchors = _mkanchors(ws, hs, x_ctr, y_ctr)
     return anchors
 

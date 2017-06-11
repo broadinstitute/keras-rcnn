@@ -2,7 +2,7 @@ import keras_rcnn.backend
 import numpy
 import numpy.testing
 import keras
-
+import tensorflow
 
 def test_anchor():
     x = numpy.array(
@@ -53,7 +53,7 @@ def test_overlapping():
     stride = 16
     features = (14, 14)
     img_info = (224, 224, 1)
-    gt_boxes = numpy.zeros((91, 4))
+    gt_boxes = tensorflow.zeros((91, 4))
 
     all_anchors = keras_rcnn.backend.shift(features, stride)
 
@@ -72,7 +72,8 @@ def test_label():
     stride = 16
     feat_h, feat_w = (14, 14)
     img_info = (224, 224, 1)
-    gt_boxes = numpy.zeros((91, 4))
+
+    gt_boxes = tensorflow.zeros((91, 4))
 
     all_bbox = keras_rcnn.backend.shift((feat_h, feat_w), stride)
 
