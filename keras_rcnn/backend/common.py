@@ -7,16 +7,16 @@ def anchor(base_size=16, ratios=None, scales=None):
     Generates a regular grid of multi-aspect and multi-scale anchor boxes.
     """
     if ratios is None:
-        ratios = numpy.array([0.5, 1, 2])
+        ratios = keras.backend.variable(numpy.array([0.5, 1, 2]))
 
     if scales is None:
-        scales = numpy.array([8, 16, 32])
+        scales = keras.backend.variable(numpy.array([8, 16, 32]))
 
-    base_anchor = numpy.array([1, 1, base_size, base_size]) - 1
+    base_anchor = keras.backend.variable(numpy.array([1, 1, base_size, base_size]) - 1)
 
     ratio_anchors = _ratio_enum(base_anchor, ratios)
 
-    anchors = numpy.vstack([_scale_enum(ratio_anchors[i, :], scales) for i in range(ratio_anchors.shape[0])])
+    anchors = keras.backend.concatenate([_scale_enum(ratio_anchors[i, :], scales) for i in range(ratio_anchors.shape[0])], axis = 0)
 
     return anchors
 
