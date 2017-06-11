@@ -5,7 +5,7 @@ import keras
 import tensorflow
 
 def test_anchor():
-    x = keras.backend.variable(numpy.array(
+    x = tensorflow.convert_to_tensor(numpy.array(
       [[ -84.,  -40.,  99.,  55.],
        [-176.,  -88., 191., 103.],
        [-360., -184., 375., 199.],
