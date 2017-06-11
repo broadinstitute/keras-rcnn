@@ -5,7 +5,7 @@ import keras
 import tensorflow
 
 def test_anchor():
-    x = numpy.array(
+    x = keras.backend.variable(numpy.array(
       [[ -84.,  -40.,  99.,  55.],
        [-176.,  -88., 191., 103.],
        [-360., -184., 375., 199.],
@@ -15,10 +15,10 @@ def test_anchor():
        [ -36.,  -80.,  51.,  95.],
        [ -80., -168.,  95., 183.],
        [-168., -344., 183., 359.]]
-    )
+    ))
 
     y = keras_rcnn.backend.anchor()
-
+    tensorflow.assert_equal(x, y)
     numpy.testing.assert_array_equal(x, y)
 
 
