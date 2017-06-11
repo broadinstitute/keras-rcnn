@@ -266,13 +266,13 @@ def shift(shape, stride):
     anchors = keras_rcnn.backend.anchor()
 
     # Create all bbox
-    number_of_anchors = len(anchors)
+    number_of_anchors = anchors.shape[0]
 
-    k = len(shifts)  # number of base points = feat_h * feat_w
+    k = shifts.shape[0]  # number of base points = feat_h * feat_w
 
-    bbox = anchors.reshape(1, number_of_anchors, 4) + shifts.reshape(k, 1, 4)
+    bbox = tensorflow.reshape(anchors, [1, number_of_anchors, 4]) + tensorflow.reshape(shifts, [k, 1, 4])
 
-    bbox = bbox.reshape(k * number_of_anchors, 4)
+    bbox = tensorflow.reshape(bbox, [k * number_of_anchors, 4])
 
     return bbox
 
