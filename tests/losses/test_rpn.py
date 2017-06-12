@@ -63,6 +63,6 @@ def test_proposal():
 
     y_pred = numpy.concatenate([y_pred_classification, y_pred_regression], -1)
 
-    loss = keras_rcnn.losses.rpn.proposal(anchors, features, image_shape, stride)(y_true, y_pred)
+    loss = keras_rcnn.losses.rpn.proposal(anchors, features=features, image_shape=image_shape, stride=stride)(y_true, y_pred)
 
     assert loss == 0.0
