@@ -54,12 +54,12 @@ def test_proposal():
 
     y_true_regression = numpy.random.choice(range(0, 224), 4*100)
     y_true_regression = y_true_regression.reshape((-1, 4))
-    #y_true_regression = numpy.expand_dims(y_true_regression, 0)
+    y_true_regression = numpy.expand_dims(y_true_regression, 0)
 
     y_true = y_true_regression #numpy.concatenate([y_true_classification, y_true_regression], -1)
 
-    y_pred_classification = numpy.random.random((1, 7, 7, 9))
-    y_pred_regression = numpy.random.random((1, 7, 7, 36))
+    y_pred_classification = numpy.random.random((1, 84, 9)) #numpy.random.random((1, 7, 7, 9))
+    y_pred_regression = numpy.random.random((1, 84, 36)) #numpy.random.random((1, 7, 7, 36))
 
     y_pred = numpy.concatenate([y_pred_classification, y_pred_regression], -1)
 
