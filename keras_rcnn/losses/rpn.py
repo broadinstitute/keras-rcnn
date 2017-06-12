@@ -3,7 +3,7 @@ import keras_rcnn.backend
 
 
 def separate_pred(y_pred):
-    n_anchors = y_pred.shape[-1] / 6
+    n_anchors = int(y_pred.shape[-1] / 6)
     return y_pred[:, :, :, :-4*n_anchors], y_pred[:, :, :, -4*n_anchors:]
 
 
