@@ -24,21 +24,27 @@ def encode(features, image_shape, y_true, stride = 16):
     return bbox_labels, bbox_reg_targets, inds_inside, len(shifted_anchors)
 
 
-# def proposal(anchors, *args, **kwargs):
-#     def f(y_true, y_pred):
-#         # separate y_pred into rpn_cls_pred and rpn_reg_pred
-#         y_pred_classification, y_pred_regression = separate_pred(y_pred)
-#
-#         # convert y_true from gt_boxes to gt_anchors
-#         y_true_classification, y_true_regression = encode(y_true, y_pred_classification)
-#
-#         classification = _classification(anchors=anchors)(y_true_classification, y_pred_classification)
-#
-#         regression = _regression(anchors=anchors)(y_true_regression, y_pred_regression)
-#
-#         return classification + regression
-#
-#     return f
+def proposal(anchors, *args, **kwargs):
+    def f(y_true, y_pred):
+        # separate y_pred into rpn_cls_pred and rpn_reg_pred
+        y_pred_classification, y_pred_regression = separate_pred(y_pred)
+
+        # convert y_true from gt_boxes to gt_anchors
+        if 'features' in kwargs:
+            features = kwargs['features']
+        if 'image_shape' in kwargs:
+            image_shape = kwargs['image_shape']
+        if 'stride' in kwargs:
+            stride = kwargs['stride']
+        y_true_classification, y_true_regression, inds_inside, num_shifted_anchors = encode(features, image_shape, y_true, stride)
+
+        classification = _classification(anchors=anchors)(y_true_classification, y_pred_classification)
+
+        regression = _regression(anchors=anchors)(y_true_regression, y_pred_regression)
+
+        return classification + regression
+
+    return f
 
 
 def _classification(anchors=9):
