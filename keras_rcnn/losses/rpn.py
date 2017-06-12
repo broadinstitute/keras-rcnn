@@ -6,20 +6,23 @@ def separate_pred(y_pred):
     n_anchors = y_pred.shape[-1] / 6
     return y_pred[:, :, :, :-4*n_anchors], y_pred[:, :, :, -4*n_anchors:]
 
-'''
+
 def encode(features, image_shape, y_true, stride = 16):
+    # get all anchors inside bbox
     shifted_anchors = keras_rcnn.backend.shift(features, stride)
     inds_inside, all_inside_bbox = keras_rcnn.backend.inside_image(shifted_anchors, image_shape)
 
+    # indices of gt boxes with the greatest overlap, bbox labels
     argmax_overlaps_inds, bbox_labels = keras_rcnn.backend.label(y_true, all_inside_bbox, inds_inside)
 
-    # Convert fixed anchors in (x, y, w, h) to (dx, dy, dw, dh)
+    # gt boxes
     gt_boxes = y_true[argmax_overlaps_inds]
 
+    # Convert fixed anchors in (x, y, w, h) to (dx, dy, dw, dh)
     bbox_reg_targets = keras_rcnn.backend.bbox_transform(all_inside_bbox, gt_boxes)
 
     return bbox_labels, bbox_reg_targets, inds_inside, len(shifted_anchors)
-'''
+
 
 # def proposal(anchors, *args, **kwargs):
 #     def f(y_true, y_pred):

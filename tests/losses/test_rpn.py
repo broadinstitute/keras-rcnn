@@ -23,11 +23,11 @@ def test_regression():
     loss = keras.backend.eval(rpn_reg(y_true, y_pred))
     assert numpy.isclose(expected_loss, loss)
 
-'''
-def test_encode():
-    y_true = numpy.zeros((84, 72))
 
-    features = (7, 7)
+def test_encode():
+    y_true = numpy.zeros((91, 4))
+
+    features = (14, 14)
 
     image_shape = (224, 224)
 
@@ -40,7 +40,8 @@ def test_encode():
     assert inds_inside.shape == (84, )
 
     assert n_all_bbox == 1764
-'''
+
+
 # def test_proposal():
 #     anchors = 9
 #
