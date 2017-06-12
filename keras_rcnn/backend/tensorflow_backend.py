@@ -159,6 +159,10 @@ def overlapping(y_true, y_pred, inds_inside):
 
     max_overlaps = overlaps[keras.backend.arange(len(inds_inside)), argmax_overlaps_inds]
 
+    gt_max_overlaps = overlaps[gt_argmax_overlaps_inds, numpy.arange(overlaps.shape[1])]
+
+    gt_argmax_overlaps_inds = numpy.where(overlaps == gt_max_overlaps)[0]
+
     return argmax_overlaps_inds, max_overlaps, gt_argmax_overlaps_inds
 
 
