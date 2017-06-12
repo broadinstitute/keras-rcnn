@@ -6,7 +6,7 @@ def separate_pred(y_pred):
     n_anchors = y_pred.shape[-1] / 6
     return y_pred[:, :, :, :-4*n_anchors], y_pred[:, :, :, -4*n_anchors:]
 
-'''
+
 def encode(features, image_shape, y_true, stride = 16):
     # get all anchors inside bbox
     shifted_anchors = keras_rcnn.backend.shift(features, stride)
@@ -22,7 +22,7 @@ def encode(features, image_shape, y_true, stride = 16):
     bbox_reg_targets = keras_rcnn.backend.bbox_transform(all_inside_bbox, gt_boxes)
 
     return bbox_labels, bbox_reg_targets, inds_inside, len(shifted_anchors)
-'''
+
 
 # def proposal(anchors, *args, **kwargs):
 #     def f(y_true, y_pred):
