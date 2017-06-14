@@ -7,8 +7,9 @@ def separate_pred(y_pred):
     return y_pred[:, :-4*n_anchors], y_pred[:, -4*n_anchors:]
 
 
-def encode(features, image_shape, y_true, stride = 16):
+def encode(image_shape, y_true, stride = 16):
     # get all anchors inside bbox
+    features = y_true[1:3]
     shifted_anchors = keras_rcnn.backend.shift(features, stride)
     inds_inside, all_inside_bbox = keras_rcnn.backend.inside_image(shifted_anchors, image_shape)
 
@@ -34,13 +35,11 @@ def proposal(anchors, *args, **kwargs):
         y_pred_classification, y_pred_regression = separate_pred(y_pred)
 
         # convert y_true from gt_boxes to gt_anchors
-        if 'features' in kwargs:
-            features = kwargs['features']
         if 'image_shape' in kwargs:
             image_shape = kwargs['image_shape']
         if 'stride' in kwargs:
             stride = kwargs['stride']
-        y_true_classification, y_true_regression, inds_inside, num_shifted_anchors = encode(features, image_shape, y_true, stride)
+        y_true_classification, y_true_regression, inds_inside, num_shifted_anchors = encode(image_shape, y_true, stride)
 
         classification = _classification(anchors=anchors)(y_true_classification, y_pred_classification)
 

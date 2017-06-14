@@ -25,13 +25,13 @@ def test_regression():
 
 
 def test_encode():
-    y_true = numpy.zeros((91, 4))
-
-    features = (14, 14)
-
     image_shape = (224, 224)
 
-    bbox_labels, bbox_reg_targets, inds_inside, n_all_bbox = keras_rcnn.losses.rpn.encode(features, image_shape, y_true)
+    y_true_classification = numpy.random.random((1, 14, 14, 9*91))
+    y_true_regression = numpy.random.random((1, 14, 14, 36*91))
+    y_true = numpy.concatenate([y_true_classification, y_true_regression], -1)
+
+    bbox_labels, bbox_reg_targets, inds_inside, n_all_bbox = keras_rcnn.losses.rpn.encode(image_shape, y_true)
 
     assert bbox_labels.shape == (84, )
 
@@ -39,22 +39,21 @@ def test_encode():
 
     assert inds_inside.shape == (84, )
 
-    assert n_all_bbox == 1764
+    assert n_all_bbox == y_true.shape[-1] // 4 * numpy.product(y_true.shape[:3])
 
 
 def test_proposal():
     anchors = 9
-    features = (14, 14)
     image_shape = (224, 224)
     stride = 16
 
-    y_pred_classification = numpy.random.random((1, 7, 7, 9))
-    y_pred_regression = numpy.random.random((1, 7, 7, 36))
+    y_pred_classification = numpy.random.random((1, 14, 14, 9))
+    y_pred_regression = numpy.random.random((1, 14, 14, 36))
 
     y_pred = numpy.concatenate([y_pred_classification, y_pred_regression], -1)
 
     y_true = numpy.concatenate([y_pred_classification, y_pred_classification, y_pred_regression, y_pred_regression], -1)
 
-    loss = keras_rcnn.losses.rpn.proposal(anchors, features=features, image_shape=image_shape, stride=stride)(y_true, y_pred)
+    loss = keras_rcnn.losses.rpn.proposal(anchors, image_shape=image_shape, stride=stride)(y_true, y_pred)
 
     assert loss == 0.0
