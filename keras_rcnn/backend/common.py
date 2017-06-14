@@ -34,12 +34,16 @@ def bbox_transform(ex_rois, gt_rois):
 
     targets_dx = (gt_ctr_x - ex_ctr_x) / ex_widths
     targets_dy = (gt_ctr_y - ex_ctr_y) / ex_heights
-    targets_dw = keras.backend.log(gt_widths / ex_widths)
-    targets_dh = keras.backend.log(gt_heights / ex_heights)
+    #targets_dw = keras.backend.log(gt_widths / ex_widths)
+    #targets_dh = keras.backend.log(gt_heights / ex_heights)
+    targets_dw = numpy.log(gt_widths / ex_widths)
+    targets_dh = numpy.log(gt_heights / ex_heights)
 
-    targets = keras.backend.stack((targets_dx, targets_dy, targets_dw, targets_dh))
+    #targets = keras.backend.stack((targets_dx, targets_dy, targets_dw, targets_dh))
+    targets = numpy.stack((targets_dx, targets_dy, targets_dw, targets_dh), axis=0)
 
-    targets = keras.backend.transpose(targets)
+    #targets = keras.backend.transpose(targets)
+    targets = numpy.transpose(targets)
 
     return targets
 

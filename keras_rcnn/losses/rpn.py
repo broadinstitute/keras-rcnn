@@ -30,18 +30,23 @@ def encode(image_shape, y_true, stride = 16):
 def proposal(anchors, *args, **kwargs):
     def f(y_true, y_pred):
         # separate y_pred into rpn_cls_pred and rpn_reg_pred
-        y_pred_classification, y_pred_regression = separate_pred(y_pred)
+        y_pred_regression, y_pred_classification = separate_pred(y_pred)
 
         # convert y_true from gt_boxes to gt_anchors
         if 'image_shape' in kwargs:
             image_shape = kwargs['image_shape']
         if 'stride' in kwargs:
             stride = kwargs['stride']
+
         y_true_classification, y_true_regression, inds_inside, num_shifted_anchors = encode(image_shape, y_true, stride)
         import pdb
         pdb.set_trace()
+        y_true_classification = y_true_classification.reshape((1, y_true.shape[1], y_true.shape[2], anchors))
+        y_true_classification = numpy.concatenate([y_true[:, :, :, 4:], y_true_classification], -1)
         classification = _classification(anchors=anchors)(y_true_classification, y_pred_classification)
 
+        y_true_regression = y_true_regression.reshape((1, y_true.shape[1], y_true.shape[2], 4*anchors))
+        y_true_regression = numpy.concatenate([y_true[:, :, :, :4], y_true_regression], -1)
         regression = _regression(anchors=anchors)(y_true_regression, y_pred_regression)
 
         return classification + regression
