@@ -38,7 +38,8 @@ def proposal(anchors, *args, **kwargs):
         if 'stride' in kwargs:
             stride = kwargs['stride']
         y_true_classification, y_true_regression, inds_inside, num_shifted_anchors = encode(image_shape, y_true, stride)
-
+        import pdb
+        pdb.set_trace()
         classification = _classification(anchors=anchors)(y_true_classification, y_pred_classification)
 
         regression = _regression(anchors=anchors)(y_true_regression, y_pred_regression)
