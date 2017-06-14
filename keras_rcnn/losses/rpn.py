@@ -11,7 +11,7 @@ def encode(image_shape, y_true, stride = 16):
     # get all anchors inside bbox
     import pdb
     pdb.set_trace()
-    features = (y_true[1], y_true[2])
+    features = y_true.shape[1:3]
     shifted_anchors = keras_rcnn.backend.shift(features, stride)
     inds_inside, all_inside_bbox = keras_rcnn.backend.inside_image(shifted_anchors, image_shape)
 
