@@ -13,6 +13,8 @@ def encode(image_shape, y_true, stride = 16):
     shifted_anchors = keras_rcnn.backend.shift(features, stride)
     inds_inside, all_inside_bbox = keras_rcnn.backend.inside_image(shifted_anchors, image_shape)
 
+    import pdb
+    pdb.set_trace()
     # indices of gt boxes with the greatest overlap, bbox labels
     new_shape = (y_true.shape[-1] // 5 * numpy.product(y_true.shape[:3]), 5)
     y_true = y_true.reshape(new_shape)
@@ -39,8 +41,7 @@ def proposal(anchors, *args, **kwargs):
             stride = kwargs['stride']
 
         y_true_classification, y_true_regression, inds_inside, num_shifted_anchors = encode(image_shape, y_true, stride)
-        import pdb
-        pdb.set_trace()
+
         y_true_classification = y_true_classification.reshape((1, y_true.shape[1], y_true.shape[2], anchors))
         y_true_classification = numpy.concatenate([y_true[:, :, :, 4:], y_true_classification], -1)
         classification = _classification(anchors=anchors)(y_true_classification, y_pred_classification)
