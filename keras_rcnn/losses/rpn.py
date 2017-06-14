@@ -1,9 +1,9 @@
 import keras
 import keras_rcnn.backend
-
+import numpy
 
 def separate_pred(y_pred):
-    n_anchors = int(y_pred.shape[-1] / 6)
+    n_anchors = int(y_pred.shape[-1] / 5)
     return y_pred[:, :-4*n_anchors], y_pred[:, -4*n_anchors:]
 
 
@@ -13,6 +13,8 @@ def encode(features, image_shape, y_true, stride = 16):
     inds_inside, all_inside_bbox = keras_rcnn.backend.inside_image(shifted_anchors, image_shape)
 
     # indices of gt boxes with the greatest overlap, bbox labels
+    new_shape = (y_true.shape[-1] // 4 * numpy.product(y_true.shape[:3]), 4)
+    y_true.reshape(new_shape)
     argmax_overlaps_inds, bbox_labels = keras_rcnn.backend.label(y_true, all_inside_bbox, inds_inside)
 
     # gt boxes
