@@ -14,8 +14,6 @@ def encode(image_shape, y_true, stride = 16):
     inds_inside, all_inside_bbox = keras_rcnn.backend.inside_image(shifted_anchors, image_shape)
 
     # indices of gt boxes with the greatest overlap, bbox labels
-    import pdb
-    pdb.set_trace()
     new_shape = (y_true.shape[-1] // 5 * numpy.product(y_true.shape[:3]), 5)
     y_true = y_true.reshape(new_shape)
     argmax_overlaps_inds, bbox_labels = keras_rcnn.backend.label(y_true, all_inside_bbox, inds_inside)
