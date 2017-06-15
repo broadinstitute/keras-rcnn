@@ -25,6 +25,7 @@ def test_regression():
 
 
 def test_encode():
+    anchors = 9
     features = (14, 14)
     image_shape = (224, 224)
     samples = 91
@@ -37,11 +38,11 @@ def test_encode():
 
     assert bbox_labels.shape == (84, )
 
-    assert keras.backend.int_shape(bbox_reg_targets) == (84, 4)
+    assert bbox_reg_targets.shape == (84, 4) #keras.backend.int_shape(bbox_reg_targets) == (84, 4)
 
     assert inds_inside.shape == (84, )
 
-    assert n_all_bbox == y_true_regression.shape[-1] // 4 * numpy.product(y_true_regression.shape[:3])
+    assert n_all_bbox == features[0]*features[1]*anchors
 
 
 def test_proposal():
@@ -49,12 +50,16 @@ def test_proposal():
     image_shape = (224, 224)
     stride = 16
 
-    y_pred_classification = numpy.random.random((1, 14*14*anchors*2))
-    y_pred_regression = numpy.random.random((1, 14*14*anchors*4))
+    y_pred_classification = numpy.random.random((1, 14*14, anchors * 2))
+    y_pred_regression = numpy.random.random((1, 14*14, anchors * 4))
 
     y_pred = numpy.concatenate([y_pred_regression, y_pred_classification], -1)
 
-    y_true = y_pred
+    samples = 91
+    y_true_regression = numpy.random.choice(range(0, image_shape[0]), 4*samples)
+    y_true_regression = y_true_regression.reshape((-1, 4))
+    y_true_regression = numpy.expand_dims(y_true_regression, 0)
+    y_true = y_true_regression
 
     loss = keras_rcnn.losses.rpn.proposal(anchors, image_shape=image_shape, stride=stride)(y_true, y_pred)
 
