@@ -3,21 +3,18 @@ import keras_rcnn.backend
 import numpy
 
 def separate_pred(y_pred):
-    n_anchors = int(y_pred.shape[-1] / 5)
+    n_anchors = int(y_pred.shape[-1] / 6)
     return y_pred[:, -4*n_anchors:], y_pred[:, :-4*n_anchors]
 
 
-def encode(image_shape, y_true, stride = 16):
+def encode(features, image_shape, y_true, stride = 16):
     # get all anchors inside bbox
-    features = y_true.shape[1:3]
     shifted_anchors = keras_rcnn.backend.shift(features, stride)
     inds_inside, all_inside_bbox = keras_rcnn.backend.inside_image(shifted_anchors, image_shape)
 
     import pdb
     pdb.set_trace()
     # indices of gt boxes with the greatest overlap, bbox labels
-    new_shape = (y_true.shape[-1] // 5 * numpy.product(y_true.shape[:3]), 5)
-    y_true = y_true.reshape(new_shape)
     argmax_overlaps_inds, bbox_labels = keras_rcnn.backend.label(y_true, all_inside_bbox, inds_inside)
 
     # gt boxes
@@ -35,19 +32,17 @@ def proposal(anchors, *args, **kwargs):
         y_pred_regression, y_pred_classification = separate_pred(y_pred)
 
         # convert y_true from gt_boxes to gt_anchors
+        if 'features' in kwargs:
+            features = kwargs['features']
         if 'image_shape' in kwargs:
             image_shape = kwargs['image_shape']
         if 'stride' in kwargs:
             stride = kwargs['stride']
 
-        y_true_classification, y_true_regression, inds_inside, num_shifted_anchors = encode(image_shape, y_true, stride)
+        y_true_classification, y_true_regression, inds_inside, num_shifted_anchors = encode(features, image_shape, y_true, stride)
 
-        y_true_classification = y_true_classification.reshape((1, y_true.shape[1], y_true.shape[2], anchors))
-        y_true_classification = numpy.concatenate([y_true[:, :, :, 4:], y_true_classification], -1)
         classification = _classification(anchors=anchors)(y_true_classification, y_pred_classification)
 
-        y_true_regression = y_true_regression.reshape((1, y_true.shape[1], y_true.shape[2], 4*anchors))
-        y_true_regression = numpy.concatenate([y_true[:, :, :, :4], y_true_regression], -1)
         regression = _regression(anchors=anchors)(y_true_regression, y_pred_regression)
 
         return classification + regression
