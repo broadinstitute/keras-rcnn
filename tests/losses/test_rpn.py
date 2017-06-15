@@ -49,8 +49,8 @@ def test_proposal():
     image_shape = (224, 224)
     stride = 16
 
-    y_pred_classification = numpy.random.random((1, 14, 14, 9))
-    y_pred_regression = numpy.random.random((1, 14, 14, 36))
+    y_pred_classification = numpy.random.random((1, 14*14*anchors*2))
+    y_pred_regression = numpy.random.random((1, 14*14*anchors*4))
 
     y_pred = numpy.concatenate([y_pred_regression, y_pred_classification], -1)
 
