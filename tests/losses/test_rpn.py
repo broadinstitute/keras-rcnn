@@ -47,20 +47,16 @@ def test_encode():
 
 def test_proposal():
     anchors = 9
+    features = (14, 14)
     image_shape = (224, 224)
     stride = 16
 
-    y_pred_classification = numpy.random.random((1, 14*14, anchors * 2))
-    y_pred_regression = numpy.random.random((1, 14*14, anchors * 4))
+    y_pred_classification = numpy.zeros((1, features[0], features[1], anchors))
+    y_pred_regression = numpy.zeros((1, features[0], features[1], anchors * 4))
 
     y_pred = numpy.concatenate([y_pred_regression, y_pred_classification], -1)
 
-    samples = 91
-    y_true_regression = numpy.random.choice(range(0, image_shape[0]), 4*samples)
-    y_true_regression = y_true_regression.reshape((-1, 4))
-    y_true_regression = numpy.expand_dims(y_true_regression, 0)
-    y_true = y_true_regression
-
+    y_true = numpy.zeros((100, 4))
     loss = keras_rcnn.losses.rpn.proposal(anchors, image_shape=image_shape, stride=stride)(y_true, y_pred)
 
     assert loss == 0.0

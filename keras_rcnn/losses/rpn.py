@@ -31,8 +31,6 @@ def proposal(anchors, *args, **kwargs):
         y_pred_regression, y_pred_classification = separate_pred(y_pred)
 
         # convert y_true from gt_boxes to gt_anchors
-        if 'features' in kwargs:
-            features = kwargs['features']
         if 'image_shape' in kwargs:
             image_shape = kwargs['image_shape']
         if 'stride' in kwargs:
@@ -40,10 +38,12 @@ def proposal(anchors, *args, **kwargs):
 
         import pdb
         pdb.set_trace()
-        features = int(numpy.sqrt(y_pred_classification.shape[1]))
-        features = (features, features)
+        features = y_pred.shape[1:3]
+
         y_true_classification, y_true_regression, inds_inside, num_shifted_anchors = encode(features, image_shape, y_true, stride)
 
+        y_true_classification = y_true_classification.reshape(1, features[0], features[1], anchors*2)
+        y_true_regression = y_true_regression.reshape(1, features[0], features[1], anchors*4*2)
         classification = _classification(anchors=anchors)(y_true_classification, y_pred_classification)
 
         regression = _regression(anchors=anchors)(y_true_regression, y_pred_regression)
