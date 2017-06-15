@@ -29,24 +29,11 @@ def test_encode():
     image_shape = (224, 224)
     samples = 91
 
-    y_true_classification = numpy.random.choice(range(0, 2), samples)
-    #y_true_classification = keras.utils.to_categorical(y_true_classification)
-    y_true_classification = numpy.array(y_true_classification, dtype='int').ravel()
-    num_classes = numpy.max(y_true_classification) + 1
-    n = y_true_classification.shape[0]
-    categorical = numpy.zeros((n, num_classes))
-    categorical[numpy.arange(n), y_true_classification] = 1
-    y_true_classification = categorical
-    y_true_classification = numpy.expand_dims(y_true_classification, 0)
-
     y_true_regression = numpy.random.choice(range(0, image_shape[0]), 4*samples)
     y_true_regression = y_true_regression.reshape((-1, 4))
     y_true_regression = numpy.expand_dims(y_true_regression, 0)
 
-
-    y_true = numpy.concatenate([y_true_regression, y_true_classification], -1)
-
-    bbox_labels, bbox_reg_targets, inds_inside, n_all_bbox = keras_rcnn.losses.rpn.encode(features, image_shape, y_true)
+    bbox_labels, bbox_reg_targets, inds_inside, n_all_bbox = keras_rcnn.losses.rpn.encode(features, image_shape, y_true_regression)
 
     assert bbox_labels.shape == (84, )
 
@@ -54,7 +41,7 @@ def test_encode():
 
     assert inds_inside.shape == (84, )
 
-    assert n_all_bbox == y_true.shape[-1] // 4 * numpy.product(y_true.shape[:3])
+    assert n_all_bbox == y_true_regression.shape[-1] // 4 * numpy.product(y_true_regression.shape[:3])
 
 
 def test_proposal():
