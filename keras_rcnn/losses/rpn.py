@@ -40,7 +40,7 @@ def proposal(anchors, *args, **kwargs):
 
         import pdb
         pdb.set_trace()
-        features = int(numpy.sqrt(y_pred_classification.shape[-1] // 2 // anchors))
+        features = int(numpy.sqrt(y_pred_classification.shape[1]))
         features = (features, features)
         y_true_classification, y_true_regression, inds_inside, num_shifted_anchors = encode(features, image_shape, y_true, stride)
 
@@ -64,7 +64,7 @@ def _classification(anchors=9):
 
     def f(y_true, y_pred):
         # Binary classification loss
-        x, y = y_pred[:, :, :, :], y_true[:, :, :, anchors:]
+        x, y = y_pred[:, :, :], y_true[:, :, anchors:]
 
         a = y_true[:, :, :, :anchors] * keras.backend.binary_crossentropy(x, y)
         a = keras.backend.sum(a)
