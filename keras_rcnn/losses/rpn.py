@@ -8,8 +8,6 @@ def separate_pred(y_pred):
 
 
 def encode(features, image_shape, y_true, stride = 16):
-    import pdb
-    pdb.set_trace()
     # get all anchors inside bbox
     shifted_anchors = keras_rcnn.backend.shift(features, stride)
     inds_inside, all_inside_bbox = keras_rcnn.backend.inside_image(shifted_anchors, image_shape)
@@ -38,6 +36,8 @@ def proposal(anchors, *args, **kwargs):
         if 'stride' in kwargs:
             stride = kwargs['stride']
 
+        import pdb
+        pdb.set_trace()
 
         features = y_pred.shape[1:3]
 
