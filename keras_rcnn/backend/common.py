@@ -60,6 +60,17 @@ def clip(boxes, shape):
 
 
 def shift(shape, stride):
+    """
+    Return a set of anchors
+    Parameters
+    ----------
+    shape: feature map shape
+    stride
+
+    Returns
+    -------
+    Bounding box coordinates (N, 4)
+    """
     shift_x = numpy.arange(0, shape[0]) * stride
     shift_y = numpy.arange(0, shape[1]) * stride
 

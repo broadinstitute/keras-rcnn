@@ -14,10 +14,10 @@ def encode(features, image_shape, y_true, stride = 16):
 
     # indices of gt boxes with the greatest overlap, bbox labels
     # TODO: assert y_true.shape[0] == 1
-    argmax_overlaps_inds, bbox_labels = keras_rcnn.backend.label(y_true[0], all_inside_bbox, inds_inside)
+    argmax_overlaps_inds, bbox_labels = keras_rcnn.backend.label(y_true, all_inside_bbox, inds_inside)
 
     # gt boxes
-    gt_boxes = y_true[0, argmax_overlaps_inds]
+    gt_boxes = y_true[argmax_overlaps_inds]
 
     # Convert fixed anchors in (x, y, w, h) to (dx, dy, dw, dh)
     bbox_reg_targets = keras_rcnn.backend.bbox_transform(all_inside_bbox, gt_boxes)
@@ -40,10 +40,19 @@ def proposal(anchors, *args, **kwargs):
         pdb.set_trace()
         features = y_pred.shape[1:3]
 
-        y_true_classification, y_true_regression, inds_inside, num_shifted_anchors = encode(features, image_shape, y_true, stride)
+        gt_classification, gt_regression, inds_inside, num_shifted_anchors = encode(features, image_shape, y_true, stride)
 
-        y_true_classification = y_true_classification.reshape(1, features[0], features[1], anchors*2)
-        y_true_regression = y_true_regression.reshape(1, features[0], features[1], anchors*4*2)
+        y_true_classification = numpy.zeros((1, features[0], features[1], anchors*2))
+        y_true_regression = numpy.zeros((1, features[0], features[1], anchors*4*2))
+        for ii in inds_inside:
+            i = ii // (9*14)
+            j = ii // 9
+            a = ii % 9
+            y_true_classification[:, i, j, a * gt_classification[ii]] = gt_classification[ii]
+            y_true_classification[:, i, j, anchors + a * gt_classification[ii]] = gt_classification[ii]
+            y_true_regression[:, i, j, a * gt_classification[ii] * 4 : (a * gt_classification[ii] + 1) * 4] = gt_classification[ii]
+            y_true_regression[:, i, j, anchors * 4 + a * gt_classification[ii] * 4 : anchors * 4 + (a * gt_classification[ii] + 1) * 4] = gt_regression[ii, :]
+
         classification = _classification(anchors=anchors)(y_true_classification, y_pred_classification)
 
         regression = _regression(anchors=anchors)(y_true_regression, y_pred_regression)
@@ -64,7 +73,7 @@ def _classification(anchors=9):
 
     def f(y_true, y_pred):
         # Binary classification loss
-        x, y = y_pred[:, :, :], y_true[:, :, anchors:]
+        x, y = y_pred[:, :, :, :], y_true[:, :, :, anchors:]
 
         a = y_true[:, :, :, :anchors] * keras.backend.binary_crossentropy(x, y)
         a = keras.backend.sum(a)
