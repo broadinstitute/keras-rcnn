@@ -4,7 +4,7 @@ import numpy
 
 def separate_pred(y_pred):
     n_anchors = y_pred.shape[-1] // 5
-    return y_pred[:, :, -4*n_anchors:], y_pred[:, :, :-4*n_anchors]
+    return y_pred[:, :, :, -4*n_anchors:], y_pred[:, :, :, :-4*n_anchors]
 
 
 def encode(features, image_shape, y_true, stride = 16):
