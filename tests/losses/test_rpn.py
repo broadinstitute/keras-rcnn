@@ -30,11 +30,11 @@ def test_encode():
     image_shape = (224, 224)
     samples = 91
 
-    y_true_regression = numpy.random.choice(range(0, image_shape[0]), 4*samples)
-    y_true_regression = y_true_regression.reshape((-1, 4))
-    y_true_regression = numpy.expand_dims(y_true_regression, 0)
+    y_true = numpy.random.choice(range(0, image_shape[0]), 4*samples)
+    y_true = y_true.reshape((-1, 4))
+    y_true = numpy.expand_dims(y_true, 0)
 
-    bbox_labels, bbox_reg_targets, inds_inside, n_all_bbox = keras_rcnn.losses.rpn.encode(features, image_shape, y_true_regression)
+    bbox_labels, bbox_reg_targets, inds_inside, n_all_bbox = keras_rcnn.losses.rpn.encode(features, image_shape, y_true)
 
     assert bbox_labels.shape == (84, )
 
@@ -57,6 +57,7 @@ def test_proposal():
     y_pred = numpy.concatenate([y_pred_regression, y_pred_classification], -1)
 
     y_true = numpy.zeros((100, 4))
+    y_true = numpy.expand_dims(y_true, 0)
     loss = keras_rcnn.losses.rpn.proposal(anchors, image_shape=image_shape, stride=stride)(y_true, y_pred)
 
     assert loss == 0.0
