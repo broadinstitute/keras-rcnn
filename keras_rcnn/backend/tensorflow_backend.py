@@ -164,10 +164,10 @@ def overlapping(y_true, y_pred, inds_inside):
 
 def balance(labels):
     """
+    balance labels by setting some to -1
+    :param labels: array of labels (1 is positive, 0 is negative, -1 is dont care)
 
-    :param labels:
-
-    :return:
+    :return: array of labels
     """
     # subsample positive labels if we have too many
     labels = subsample_positive_labels(labels)
@@ -180,8 +180,8 @@ def balance(labels):
 
 def subsample_positive_labels(labels):
     """
-
-    :param labels:
+    subsample positive labels if we have too many
+    :param labels: array of labels (1 is positive, 0 is negative, -1 is dont care)
 
     :return:
     """
@@ -201,8 +201,8 @@ def subsample_positive_labels(labels):
 
 def subsample_negative_labels(labels):
     """
-
-    :param labels:
+    subsample negative labels if we have too many
+    :param labels: array of labels (1 is positive, 0 is negative, -1 is dont care)
 
     :return:
     """
