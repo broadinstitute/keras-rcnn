@@ -60,4 +60,4 @@ def test_proposal():
     y_true = numpy.expand_dims(y_true, 0)
     loss = keras_rcnn.losses.rpn.proposal(anchors, image_shape=image_shape, stride=stride)(y_true, y_pred)
 
-    assert loss == 0.0
+    assert keras.backend.eval(loss) == 0.0

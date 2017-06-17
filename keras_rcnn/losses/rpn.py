@@ -36,9 +36,6 @@ def proposal(anchors, *args, **kwargs):
         if 'stride' in kwargs:
             stride = kwargs['stride']
 
-        import pdb
-        pdb.set_trace()
-
         features = y_pred.shape[1:3]
 
         gt_classification, gt_regression, inds_inside, num_shifted_anchors = encode(features, image_shape, y_true, stride)
@@ -54,9 +51,9 @@ def proposal(anchors, *args, **kwargs):
             y_true_regression[:, i, j, a * gt_classification[ii] * 4 : (a * gt_classification[ii] + 1) * 4] = gt_classification[ii]
             y_true_regression[:, i, j, anchors * 4 + a * gt_classification[ii] * 4 : anchors * 4 + (a * gt_classification[ii] + 1) * 4] = gt_regression[ii, :]
 
-        classification = _classification(anchors=anchors)(y_true_classification, y_pred_classification)
+        classification = _classification(anchors=anchors)(keras.backend.variable(y_true_classification), keras.backend.variable(y_pred_classification))
 
-        regression = _regression(anchors=anchors)(y_true_regression, y_pred_regression)
+        regression = _regression(anchors=anchors)(keras.backend.variable(y_true_regression), keras.backend.variable(y_pred_regression))
 
         return classification + regression
 
@@ -74,6 +71,9 @@ def _classification(anchors=9):
 
     def f(y_true, y_pred):
         # Binary classification loss
+
+        import pdb
+        pdb.set_trace()
         x, y = y_pred[:, :, :, :], y_true[:, :, :, anchors:]
 
         a = y_true[:, :, :, :anchors] * keras.backend.binary_crossentropy(x, y)
