@@ -42,8 +42,7 @@ def proposal(anchors, *args, **kwargs):
 
         y_true_classification = numpy.zeros((1, features[0], features[1], anchors*2))
         y_true_regression = numpy.zeros((1, features[0], features[1], anchors*4*2))
-        import pdb
-        pdb.set_trace()
+
         for ii in numpy.arange(len(inds_inside)):
             i = inds_inside[ii] // (9*14)
             j = (inds_inside[ii] // 9) % 14
@@ -73,8 +72,9 @@ def _classification(anchors=9):
     """
 
     def f(y_true, y_pred):
+        import pdb
+        pdb.set_trace()
         # Binary classification loss
-
         x, y = y_pred[:, :, :, :], y_true[:, :, :, anchors:]
 
         a = y_true[:, :, :, :anchors] * keras.backend.binary_crossentropy(x, y)
