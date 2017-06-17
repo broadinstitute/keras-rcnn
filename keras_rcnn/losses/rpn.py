@@ -52,7 +52,8 @@ def proposal(anchors, *args, **kwargs):
             y_true_regression[:, i, j, a * gt_classification[ii] * 4 : (a * gt_classification[ii] + 1) * 4] = gt_classification[ii]
             y_true_regression[:, i, j, anchors * 4 + a * gt_classification[ii] * 4 : anchors * 4 + (a * gt_classification[ii] + 1) * 4] = gt_regression[ii, :]
 
-
+        import pdb
+        pdb.set_trace()
         classification = _classification(anchors=anchors)(keras.backend.variable(y_true_classification), keras.backend.variable(y_pred_classification))
 
         regression = _regression(anchors=anchors)(keras.backend.variable(y_true_regression), keras.backend.variable(y_pred_regression))
@@ -72,8 +73,6 @@ def _classification(anchors=9):
     """
 
     def f(y_true, y_pred):
-        import pdb
-        pdb.set_trace()
         # Binary classification loss
         x, y = y_pred[:, :, :, :], y_true[:, :, :, anchors:]
 
