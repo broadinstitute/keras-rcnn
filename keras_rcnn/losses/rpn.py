@@ -46,7 +46,7 @@ def proposal(anchors, *args, **kwargs):
         pdb.set_trace()
         for ii in numpy.arange(len(inds_inside)):
             i = inds_inside[ii] // (9*14)
-            j = inds_inside[ii] // 9
+            j = (inds_inside[ii] // 9) % 14
             a = inds_inside[ii] % 9
             y_true_classification[:, i, j, a * gt_classification[ii]] = gt_classification[ii]
             y_true_classification[:, i, j, anchors + a * gt_classification[ii]] = gt_classification[ii]
