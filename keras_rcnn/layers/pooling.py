@@ -1,14 +1,23 @@
 import keras.engine.topology
-import tensorflow
+
+import keras_rcnn.backend
 
 
 class ROI(keras.engine.topology.Layer):
-    def __init__(self, size, regions, **kwargs):
+    """
+    ROI pooling layer proposed in Mask R-CNN (Kaiming He et. al.).
+
+    :param size: Fixed size [h, w], e.g. [7, 7], for the output slices.
+    :param stride: Integer, pooling stride.
+    :return: slices: 5D Tensor (number of regions, slice_height,
+    slice_width, channels)
+    """
+    def __init__(self, size, stride=1, **kwargs):
         self.channels = None
 
         self.size = size
 
-        self.regions = regions
+        self.stride = stride
 
         super(ROI, self).__init__(**kwargs)
 
@@ -18,40 +27,39 @@ class ROI(keras.engine.topology.Layer):
         super(ROI, self).build(input_shape)
 
     def call(self, x, **kwargs):
-        image = x[0]
+        image, boxes = x[0], x[1]
 
-        regions = x[1]
+        # convert regions from (x, y, w, h) to (x1, y1, x2, y2)
+        boxes = keras.backend.cast(boxes, keras.backend.floatx())
 
-        outputs = []
+        boxes = boxes / self.stride
 
-        for index in range(self.regions):
-            x = regions[0, index, 0]
-            y = regions[0, index, 1]
-            w = regions[0, index, 2]
-            h = regions[0, index, 3]
+        x1 = boxes[..., 0]
+        y1 = boxes[..., 1]
+        x2 = boxes[..., 0] + boxes[..., 2]
+        y2 = boxes[..., 1] + boxes[..., 3]
 
-            x = keras.backend.cast(x, "int32")
-            y = keras.backend.cast(y, "int32")
-            w = keras.backend.cast(w, "int32")
-            h = keras.backend.cast(h, "int32")
+        # normalize the boxes
+        shape = keras.backend.int_shape(image)
 
-            image = image[:, y:y + h, x:x + w, :]
+        h = keras.backend.cast(shape[1], keras.backend.floatx())
+        w = keras.backend.cast(shape[2], keras.backend.floatx())
 
-            shape = (self.size, self.size)
+        x1 /= w
+        y1 /= h
+        x2 /= w
+        y2 /= h
 
-            resized = tensorflow.image.resize_images(image, shape)
+        x1 = keras.backend.expand_dims(x1, axis=-1)
+        y1 = keras.backend.expand_dims(y1, axis=-1)
+        x2 = keras.backend.expand_dims(x2, axis=-1)
+        y2 = keras.backend.expand_dims(y2, axis=-1)
 
-            outputs.append(resized)
+        boxes = keras.backend.concatenate([y1, x1, y2, x2], axis=-1)
 
-        y = keras.backend.concatenate(outputs, axis=0)
+        slices = keras_rcnn.backend.crop_and_resize(image, boxes, self.size)
 
-        shape = (1, self.regions, self.size, self.size, self.channels)
-
-        y = keras.backend.reshape(y, shape)
-
-        pattern = (0, 1, 2, 3, 4)
-
-        return keras.backend.permute_dimensions(y, pattern)
+        return keras.backend.expand_dims(slices, axis=0)
 
     def compute_output_shape(self, input_shape):
-        return None, self.regions, self.size, self.size, self.channels
+        return 1, None, self.size[0], self.size[1], self.channels
