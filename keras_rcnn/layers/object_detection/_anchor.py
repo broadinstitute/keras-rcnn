@@ -68,27 +68,6 @@ class Anchor(keras.engine.topology.Layer):
     def compute_output_shape(self, input_shape):
         return self.output_dim
 
-    @staticmethod
-    def _inside_image(y_pred, img_info):
-        """
-        Calc indicies of anchors which are inside of the image size.
-        Calc indicies of anchors which are located completely inside of the image
-        whose size is speficied by img_info ((height, width, scale)-shaped array).
-
-        :param y_pred: anchors
-        :param img_info:
-
-        :return:
-        """
-        inds_inside = numpy.where(
-            (y_pred[:, 0] >= 0) &
-            (y_pred[:, 1] >= 0) &
-            (y_pred[:, 2] < img_info[1]) &  # width
-            (y_pred[:, 3] < img_info[0])  # height
-        )[0]
-
-        return inds_inside, y_pred[inds_inside]
-
     def _label(self, y_true, y_pred, inds_inside):
         """
         Create bbox labels.

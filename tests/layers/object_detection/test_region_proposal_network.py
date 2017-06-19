@@ -1,3 +1,6 @@
+import keras
+import keras.layers
+
 class TestRPN:
     def test_build(self):
         assert True
