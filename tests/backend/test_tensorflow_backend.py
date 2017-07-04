@@ -24,6 +24,12 @@ def test_label():
 
     assert bbox_labels.shape == (84, )
 
+def test_balance():
+    negative = numpy.zeros((91, ))
+    assert keras.backend.eval(keras_rcnn.backend.balance(negative))
+    positive = numpy.ones((91, ))
+    keras_rcnn.backend.balance(positive)
+    pass
 
 def test_shift():
     y = keras_rcnn.backend.shift((14, 14), 16)

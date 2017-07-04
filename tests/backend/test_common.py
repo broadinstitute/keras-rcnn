@@ -20,8 +20,12 @@ def test_anchor():
     assert keras.backend.eval(keras.backend.all(keras.backend.equal(keras.backend.eval(x), keras.backend.eval(y))))
 
 def test_clip():
-    pass
-
+    boxes = numpy.array([[0,0,0,0], [1, 2, 3, 4], [-4, 2, 1000, 6000], [3, -10, 223, 224]])
+    shape = [224,224]
+    results = keras_rcnn.backend.clip(boxes, shape)
+    results = keras.backend.eval(results)
+    expected = numpy.array([[0,0,0,0], [1,2,3,4], [0,2,223,223], [3, 223, 0, 223]])
+    numpy.testing.assert_array_equal(results, expected)
 
 def bbox_transform():
     pass
