@@ -10,34 +10,27 @@ RPN_FG_FRACTION = 0.5
 RPN_BATCHSIZE = 256
 
 def bbox_transform_inv(shifted, boxes):
-    if boxes.shape[0] == 0:
-        return tensorflow.zeros((0, boxes.shape[1]), dtype=boxes.dtype)
+    def shape_zero():
+        return keras.backend.zeros_like(keras.backend.shape(boxes)[1], dtype=boxes.dtype)
 
-    a = shifted[:, 2] - shifted[:, 0] + 1.0
-    b = shifted[:, 3] - shifted[:, 1] + 1.0
-
-    ctr_x = shifted[:, 0] + 0.5 * a
-    ctr_y = shifted[:, 1] + 0.5 * b
-
-    dx = boxes[:, 0::4]
-    dy = boxes[:, 1::4]
-    dw = boxes[:, 2::4]
-    dh = boxes[:, 3::4]
-
-    pred_ctr_x = dx * a[:, tensorflow.newaxis] + ctr_x[:, tensorflow.newaxis]
-    pred_ctr_y = dy * b[:, tensorflow.newaxis] + ctr_y[:, tensorflow.newaxis]
-
-    pred_w = tensorflow.exp(dw) * a[:, tensorflow.newaxis]
-    pred_h = tensorflow.exp(dh) * b[:, tensorflow.newaxis]
-
-    pred_boxes = [
-        pred_ctr_x - 0.5 * pred_w,
-        pred_ctr_y - 0.5 * pred_h,
-        pred_ctr_x + 0.5 * pred_w,
-        pred_ctr_y + 0.5 * pred_h
-    ]
-
-    return keras.backend.concatenate(pred_boxes)
+    def shape_non_zero():
+        a = shifted[:, 2] - shifted[:, 0] + 1.0
+        b = shifted[:, 3] - shifted[:, 1] + 1.0
+        ctr_x = shifted[:, 0] + 0.5 * a
+        ctr_y = shifted[:, 1] + 0.5 * b
+        dx = boxes[:, 0::4]
+        dy = boxes[:, 1::4]
+        dw = boxes[:, 2::4]
+        dh = boxes[:, 3::4]
+        pred_ctr_x = dx * a[:, tensorflow.newaxis] + ctr_x[:, tensorflow.newaxis]
+        pred_ctr_y = dy * b[:, tensorflow.newaxis] + ctr_y[:, tensorflow.newaxis]
+        pred_w = keras.backend.exp(dw) * a[:, tensorflow.newaxis]
+        pred_h = keras.backend.exp(dh) * b[:, tensorflow.newaxis]
+        pred_boxes = [pred_ctr_x - 0.5 * pred_w, pred_ctr_y - 0.5 * pred_h, pred_ctr_x + 0.5 * pred_w, pred_ctr_y + 0.5 * pred_h]
+        return keras.backend.concatenate(pred_boxes)
+    zero_boxes = tensorflow.equal(keras.backend.shape(boxes)[0], 0)
+    pred_boxes = tensorflow.cond(zero_boxes, shape_zero, shape_non_zero)
+    return pred_boxes
 
 
 def filter_boxes(proposals, minimum):
@@ -61,7 +54,7 @@ def non_maximum_suppression(boxes, scores, maximum, threshold=0.5):
 
 
 def propose(boxes, scores, maximum):
-    shape = keras.backend.int_shape(boxes)[1:3]
+    shape = keras.backend.shape(boxes)[1:3]
 
     shifted = keras_rcnn.backend.shift(shape, 16)
 
@@ -74,7 +67,6 @@ def propose(boxes, scores, maximum):
     indicies = keras_rcnn.backend.filter_boxes(proposals, 1)
 
     proposals = keras.backend.gather(proposals, indicies)
-
     scores = scores[:, :, :, :9]
     scores = keras.backend.reshape(scores, (-1, 1))
     scores = keras.backend.gather(scores, indicies)
@@ -178,6 +170,8 @@ def balance(labels):
 
     :return: array of labels
     """
+    labels = keras.backend.cast(labels, 'float32')
+
     # subsample positive labels if we have too many
     labels = subsample_positive_labels(labels)
 
@@ -195,14 +189,14 @@ def subsample_positive_labels(labels):
     :return:
     """
     num_fg = RPN_FG_FRACTION * RPN_BATCHSIZE
-    fg_inds = tensorflow.where(tensorflow.equal(labels, 1))
-    fg_inds = tensorflow.shape(fg_inds)[0]
-    size = tensorflow.cast(fg_inds, tensorflow.int32) - tensorflow.cast(num_fg, tensorflow.int32)
+    fg_inds = keras.backend.shape(tensorflow.where(tensorflow.equal(labels, 1)))[0] 
+    size = tensorflow.subtract(tensorflow.cast(fg_inds, tensorflow.int32), tensorflow.cast(num_fg, tensorflow.int32))
 
     def more_positive():
-        print(tensorflow.multinomial(tensorflow.log(tensorflow.ones((fg_inds, 1)) * 10.), size))
-        elems = tensorflow.gather(tensorflow.range(fg_inds), tensorflow.multinomial(tensorflow.log(tensorflow.ones((fg_inds, 1)) * 10.), size))
-        return tensorflow.scatter_update(tensorflow.Variable(labels, validate_shape=False), elems, -1)
+        elems = tensorflow.multinomial(tensorflow.log(tensorflow.ones((1, fg_inds), dtype=tensorflow.float32)), size)
+        #import pdb
+        #pdb.set_trace()
+        return tensorflow.scatter_nd_update(tensorflow.Variable(labels, validate_shape=False), tensorflow.transpose(elems), tensorflow.ones_like(elems[0, :], dtype=tensorflow.float32)*-1)
 
     def less_positive():
         return labels
@@ -217,14 +211,14 @@ def subsample_negative_labels(labels):
 
     :return:
     """
-    num_bg = RPN_BATCHSIZE - tensorflow.reduce_sum(tensorflow.gather(labels, tensorflow.where(tensorflow.equal(labels, 1)))) 
+    num_bg = RPN_BATCHSIZE - keras.backend.shape(tensorflow.where(tensorflow.equal(labels, 1)))[0] 
 
-    bg_inds = tensorflow.where(tensorflow.equal(labels, 0))
-    bg_inds = tensorflow.shape(bg_inds)[0]
-    size = tensorflow.cast(bg_inds, tensorflow.int32) - tensorflow.cast(num_bg, tensorflow.int32)
+    bg_inds = keras.backend.shape(tensorflow.where(tensorflow.equal(labels, 0)))[0]
+    size = tensorflow.subtract(tensorflow.cast(bg_inds, tensorflow.int32), tensorflow.cast(num_bg, tensorflow.int32))
+
     def more_negative():
-        elems = tensorflow.gather(tensorflow.range(bg_inds), tensorflow.multinomial(tensorflow.log(tensorflow.ones((bg_inds, 1)) * 10.), size))
-        return tensorflow.scatter_update(tensorflow.Variable(labels, validate_shape=False), elems, -1)
+        elems = tensorflow.multinomial(tensorflow.log(tensorflow.ones((1, bg_inds), dtype=tensorflow.float32)), size)
+        return tensorflow.scatter_nd_update(tensorflow.Variable(labels, validate_shape=False), tensorflow.transpose(elems), tensorflow.ones_like(elems[0, :], dtype=tensorflow.float32)*-1)
 
     def less_negative():
         return labels
@@ -243,35 +237,25 @@ def label(y_true, y_pred, inds_inside):
 
     :return:
     """
+    labels = tensorflow.Variable(tensorflow.ones_like(tensorflow.shape(inds_inside)[0], dtype=tensorflow.int32) * -1,validate_shape=False)
     argmax_overlaps_inds, max_overlaps, gt_argmax_overlaps_inds = overlapping(y_true, y_pred, inds_inside)
-    N = tensorflow.shape(inds_inside)[0]
-    i = tensorflow.constant(0)
-    initial_labels = tensorflow.Variable([])
+    import pdb
+    pdb.set_trace()
+    # assign bg labels first so that positive labels can clobber them
+    comparison = keras.backend.less(max_overlaps, keras.backend.constant(RPN_NEGATIVE_OVERLAP))   
+    labels = tensorflow.assign(tensorflow.Variable(labels, validate_shape=False), tensorflow.where(comparison, keras.backend.zeros_like(max_overlaps, dtype=tensorflow.int32), labels))
 
-    def cond(i, l):
-        return i < N
-
-    def body(i, l):
-        max_overlaps_value = max_overlaps[i]
-        value = tensorflow.cast(max_overlaps_value < RPN_NEGATIVE_OVERLAP, tensorflow.float32) * 0 + tensorflow.cast(max_overlaps_value >= RPN_NEGATIVE_OVERLAP, tensorflow.float32) * -1
-
-        sum_gt_argmax_overlaps_inds = (tensorflow.reduce_sum(tensorflow.cast(tensorflow.equal(tensorflow.cast(gt_argmax_overlaps_inds, tensorflow.int32), tensorflow.cast(i, tensorflow.int32)), tensorflow.float32)))
-        value = tensorflow.cast(sum_gt_argmax_overlaps_inds > 0, tensorflow.float32) * 1 + tensorflow.cast(sum_gt_argmax_overlaps_inds == 0, tensorflow.float32) * value
-
-        value = tensorflow.cast(max_overlaps_value >= RPN_POSITIVE_OVERLAP, tensorflow.float32) * 1 + tensorflow.cast(max_overlaps_value < RPN_POSITIVE_OVERLAP, tensorflow.float32) * value
-
-        value = tensorflow.cast(max_overlaps_value < RPN_NEGATIVE_OVERLAP, tensorflow.float32) * 0 + tensorflow.cast(max_overlaps_value >= RPN_NEGATIVE_OVERLAP, tensorflow.float32) * value #TODO: resolve redundancy
-
-        l = tensorflow.concat([l, [value]], 0)
-        return i+1, l
-
-    index, labels = tensorflow.while_loop(
-        cond, 
-        body, 
-        [i, initial_labels], 
-        shape_invariants=[i.get_shape(), tensorflow.TensorShape([None])]
-    )
+    # fg label: for each gt, anchor with highest overlap
+    labels = tensorflow.scatter_nd_update(tensorflow.Variable(labels, validate_shape=False), tensorflow.expand_dims(gt_argmax_overlaps_inds, axis=1), keras.backend.ones_like(gt_argmax_overlaps_inds, dtype=tensorflow.int32))
     
+    # fg label: above threshold IOU
+    comparison = keras.backend.greater_equal(max_overlaps, keras.backend.constant(RPN_POSITIVE_OVERLAP))   
+    labels = tensorflow.assign(tensorflow.Variable(labels, validate_shape=False), tensorflow.where(comparison, keras.backend.ones_like(max_overlaps, dtype=tensorflow.int32), labels))    
+    
+    # assign bg labels last so that negative labels can clobber positives
+    comparison = keras.backend.less(max_overlaps, keras.backend.constant(RPN_NEGATIVE_OVERLAP))   
+    labels = tensorflow.assign(tensorflow.Variable(labels, validate_shape=False), tensorflow.where(comparison, keras.backend.zeros_like(max_overlaps, dtype=tensorflow.int32), labels))
+
     labels = balance(labels)
     return argmax_overlaps_inds, labels
 

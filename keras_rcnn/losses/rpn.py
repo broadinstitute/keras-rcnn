@@ -1,11 +1,13 @@
-import keras
+import keras.backend
 import keras_rcnn.backend
 import numpy
 import tensorflow
 
 def separate_pred(y_pred):
     n_anchors = tensorflow.shape(y_pred)[-1] // 5
-    return y_pred[:, :, :, 0 : 4 * n_anchors], y_pred[:, :, :, 4 * n_anchors : 8 * n_anchors]
+    #import pdb
+    #pdb.set_trace()
+    return y_pred[:, :, :, 0 : 4 * n_anchors], y_pred[:, :, :, 4 * n_anchors : 5 * n_anchors]
 
 
 def encode(features, image_shape, y_true, stride = 16):
