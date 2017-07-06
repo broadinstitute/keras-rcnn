@@ -2,28 +2,29 @@ import numpy
 import keras.backend
 import keras_rcnn.backend
 import tensorflow 
-'''
+
+
 def test_label():
     stride = 16
     feat_h, feat_w = (14, 14)
     img_info = (224, 224, 1)
 
     gt_boxes = numpy.zeros((91, 4))
-    gt_boxes = keras.backend.variable(gt_boxes)
+    vgt_boxes = tensorflow.convert_to_tensor(gt_boxes, dtype=tensorflow.float32)#keras.backend.variable(gt_boxes)
      
     all_bbox = keras_rcnn.backend.shift((feat_h, feat_w), stride)
     
     inds_inside, all_inside_bbox = keras_rcnn.backend.inside_image(all_bbox, img_info)
     
-    argmax_overlaps_inds, bbox_labels = keras_rcnn.backend.label(gt_boxes, all_inside_bbox, inds_inside)
+    argmax_overlaps_inds, bbox_labels = keras_rcnn.backend.label(vgt_boxes, all_inside_bbox, inds_inside)
     
-    argmax_overlaps_inds = keras.backend.eval(argmax_overlaps_inds)
-    bbox_labels = keras.backend.eval(bbox_labels)
+    result1 = keras.backend.eval(argmax_overlaps_inds)
+    result2 = keras.backend.eval(bbox_labels)
 
-    assert argmax_overlaps_inds.shape == (84, )
+    assert result1.shape == (84, )
 
-    assert bbox_labels.shape == (84, )
-'''    
+    assert result2.shape == (84, )
+    
 
 def test_propose():
     anchors = 9
@@ -73,35 +74,35 @@ def test_resize_images():
 
 def test_subsample_positive_labels():
     p = numpy.ones((10, ))
-    vp = keras.backend.variable(p)
+    vp =  tensorflow.convert_to_tensor(p, dtype=tensorflow.float32) #keras.backend.variable(p)
     expected = keras.backend.eval(keras_rcnn.backend.subsample_positive_labels(vp))
     numpy.testing.assert_array_equal(p, expected)
     p2 = numpy.ones((1000, ))
-    vp2 = keras.backend.variable(p2)
+    vp2 = tensorflow.convert_to_tensor(p2, dtype=tensorflow.float32)#keras.backend.variable(p2)
     expected2 = keras.backend.eval(keras_rcnn.backend.subsample_positive_labels(vp2))
     assert numpy.sum(expected2) < numpy.sum(p2)
 
 
 def test_subsample_negative_labels():
     n = numpy.zeros((10, ))
-    vn = keras.backend.variable(n)
+    vn = tensorflow.convert_to_tensor(n, dtype=tensorflow.float32)#keras.backend.variable(n)
     expected = keras.backend.eval(keras_rcnn.backend.subsample_negative_labels(vn))
     numpy.testing.assert_array_equal(n, expected)
     n2 = numpy.zeros((1000, ))
-    vn2 = keras.backend.variable(n2)
+    vn2 = tensorflow.convert_to_tensor(n2, dtype=tensorflow.float32)#keras.backend.variable(n2)
     expected2 = keras.backend.eval(keras_rcnn.backend.subsample_negative_labels(vn2))
     assert numpy.sum(expected2) < numpy.sum(n2)
 
 
 def test_balance():
     negative = numpy.zeros((91, ))
-    vnegative = keras.backend.variable(negative)
+    vnegative = tensorflow.convert_to_tensor(negative, dtype=tensorflow.float32)#keras.backend.variable(negative)
     numpy.testing.assert_array_equal(keras.backend.eval(keras_rcnn.backend.balance(vnegative)), negative)
     positive = numpy.ones((91, ))
-    vpositive = keras.backend.variable(positive)
+    vpositive = tensorflow.convert_to_tensor(positive, dtype=tensorflow.float32)#keras.backend.variable(positive)
     numpy.testing.assert_array_equal(keras.backend.eval(keras_rcnn.backend.balance(vpositive)), positive)
     positive = numpy.ones((1000, ))
-    mpositive = keras.backend.variable(positive)
+    mpositive = tensorflow.convert_to_tensor(positive, dtype=tensorflow.float32)#keras.backend.variable(positive)
     assert numpy.sum(keras.backend.eval(keras_rcnn.backend.balance(mpositive))) < numpy.sum(positive)
     
 
@@ -193,25 +194,4 @@ def test_overlap():
     ])
 
     numpy.testing.assert_array_equal(overlapping, expected)
-
-def test_label():
-    stride = 16
-    feat_h, feat_w = (14, 14)
-    img_info = (224, 224, 1)
-
-    gt_boxes = numpy.zeros((91, 4))
-    gt_boxes = keras.backend.variable(gt_boxes)
-
-    all_bbox = keras_rcnn.backend.shift((feat_h, feat_w), stride)
-
-    inds_inside, all_inside_bbox = keras_rcnn.backend.inside_image(all_bbox, img_info)
-
-    argmax_overlaps_inds, bbox_labels = keras_rcnn.backend.label(gt_boxes, all_inside_bbox, inds_inside)
-
-    argmax_overlaps_inds = keras.backend.eval(argmax_overlaps_inds)
-    bbox_labels = keras.backend.eval(bbox_labels)
-
-    assert argmax_overlaps_inds.shape == (84, )
-
-    assert bbox_labels.shape == (84, )
 

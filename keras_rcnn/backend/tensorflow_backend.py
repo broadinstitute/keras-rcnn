@@ -96,7 +96,7 @@ def crop_and_resize(image, boxes, size):
     # Returns
     4D Tensor (number of regions, slice_height, slice_width, channels)
     """
-    box_ind = tensorflow.zeros_like(boxes, tensorflow.int32)
+    box_ind = keras.backend.zeros_like(boxes, tensorflow.int32)
     box_ind = box_ind[..., 0]
     box_ind = tensorflow.reshape(box_ind, [-1])
 
@@ -114,8 +114,8 @@ def overlap(a, b):
     -------
     overlaps: (N, K) ndarray of overlap between boxes and query_boxes
     """
-    N = tensorflow.shape(a)[0]
-    K = tensorflow.shape(b)[0]
+    N = keras.backend.shape(a)[0]
+    K = keras.backend.shape(b)[0]
     i = tensorflow.constant(0)
     initial_overlaps = tensorflow.Variable([])
 
@@ -158,7 +158,7 @@ def overlapping(y_true, y_pred, inds_inside):
     argmax_overlaps_inds = tensorflow.argmax(overlaps, axis=1)
     gt_argmax_overlaps_inds = tensorflow.argmax(overlaps, axis=0)
     
-    max_overlaps = tensorflow.gather_nd(overlaps, tensorflow.transpose(tensorflow.stack([tensorflow.range(tensorflow.shape(inds_inside)[0]), tensorflow.cast(argmax_overlaps_inds, tensorflow.int32)], axis = 0 )))
+    max_overlaps = tensorflow.gather_nd(overlaps, tensorflow.transpose(tensorflow.stack([tensorflow.range(keras.backend.shape(inds_inside)[0]), keras.backend.cast(argmax_overlaps_inds, tensorflow.int32)], axis = 0 )))
 
     return argmax_overlaps_inds, max_overlaps, gt_argmax_overlaps_inds
 
@@ -170,7 +170,6 @@ def balance(labels):
 
     :return: array of labels
     """
-    labels = keras.backend.cast(labels, 'float32')
 
     # subsample positive labels if we have too many
     labels = subsample_positive_labels(labels)
@@ -194,13 +193,10 @@ def subsample_positive_labels(labels):
 
     def more_positive():
         elems = tensorflow.multinomial(tensorflow.log(tensorflow.ones((1, fg_inds), dtype=tensorflow.float32)), size)
-        #import pdb
-        #pdb.set_trace()
         return tensorflow.scatter_nd_update(tensorflow.Variable(labels, validate_shape=False), tensorflow.transpose(elems), tensorflow.ones_like(elems[0, :], dtype=tensorflow.float32)*-1)
 
     def less_positive():
         return labels
-
     return tensorflow.cond(tensorflow.less_equal(size, 0), lambda: less_positive(), lambda: more_positive())
 
 
@@ -237,27 +233,28 @@ def label(y_true, y_pred, inds_inside):
 
     :return:
     """
-    labels = tensorflow.Variable(tensorflow.ones_like(tensorflow.shape(inds_inside)[0], dtype=tensorflow.int32) * -1,validate_shape=False)
+    #labels = tensorflow.Variable(tensorflow.ones_like(inds_inside, dtype=tensorflow.float32),validate_shape=False)
+    labels = keras.backend.ones_like(inds_inside, dtype=tensorflow.float32) * -1
     argmax_overlaps_inds, max_overlaps, gt_argmax_overlaps_inds = overlapping(y_true, y_pred, inds_inside)
-    import pdb
-    pdb.set_trace()
+   
     # assign bg labels first so that positive labels can clobber them
     comparison = keras.backend.less(max_overlaps, keras.backend.constant(RPN_NEGATIVE_OVERLAP))   
-    labels = tensorflow.assign(tensorflow.Variable(labels, validate_shape=False), tensorflow.where(comparison, keras.backend.zeros_like(max_overlaps, dtype=tensorflow.int32), labels))
-
-    # fg label: for each gt, anchor with highest overlap
-    labels = tensorflow.scatter_nd_update(tensorflow.Variable(labels, validate_shape=False), tensorflow.expand_dims(gt_argmax_overlaps_inds, axis=1), keras.backend.ones_like(gt_argmax_overlaps_inds, dtype=tensorflow.int32))
+    labels = tensorflow.assign(tensorflow.Variable(labels, validate_shape=False), tensorflow.where(comparison, keras.backend.zeros_like(max_overlaps, dtype=tensorflow.float32), labels))
     
+    # fg label: for each gt, anchor with highest overlap
+    labels = tensorflow.scatter_nd_update(labels, tensorflow.expand_dims(gt_argmax_overlaps_inds, axis=1), keras.backend.ones_like(gt_argmax_overlaps_inds, dtype=tensorflow.float32))
+     
     # fg label: above threshold IOU
     comparison = keras.backend.greater_equal(max_overlaps, keras.backend.constant(RPN_POSITIVE_OVERLAP))   
-    labels = tensorflow.assign(tensorflow.Variable(labels, validate_shape=False), tensorflow.where(comparison, keras.backend.ones_like(max_overlaps, dtype=tensorflow.int32), labels))    
+    labels = tensorflow.assign(labels, tensorflow.where(comparison, keras.backend.ones_like(max_overlaps, dtype=tensorflow.float32), labels))    
     
     # assign bg labels last so that negative labels can clobber positives
     comparison = keras.backend.less(max_overlaps, keras.backend.constant(RPN_NEGATIVE_OVERLAP))   
-    labels = tensorflow.assign(tensorflow.Variable(labels, validate_shape=False), tensorflow.where(comparison, keras.backend.zeros_like(max_overlaps, dtype=tensorflow.int32), labels))
-
+    labels = tensorflow.assign(labels, tensorflow.where(comparison, keras.backend.zeros_like(max_overlaps, dtype=tensorflow.float32), labels))
+    
     labels = balance(labels)
-    return argmax_overlaps_inds, labels
+    
+    return argmax_overlaps_inds, balance(labels)
 
 
 def shift(shape, stride):
@@ -298,7 +295,7 @@ def inside_image(y_pred, img_info):
         (y_pred[:, 2] < img_info[1]) &  # width
         (y_pred[:, 3] < img_info[0])  # height
     )
-    inds_inside = tensorflow.cast(inds_inside, tensorflow.int32)
+    inds_inside = keras.backend.cast(inds_inside, tensorflow.int32)
 
-    return inds_inside[:, 0], tensorflow.reshape(tensorflow.gather(y_pred, inds_inside), [tensorflow.shape(inds_inside)[0], 4]) 
+    return inds_inside[:, 0], tensorflow.reshape(tensorflow.gather(y_pred, inds_inside), [keras.backend.shape(inds_inside)[0], 4]) 
 

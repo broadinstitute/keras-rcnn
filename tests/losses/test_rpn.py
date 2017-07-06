@@ -79,4 +79,4 @@ def test_proposal():
 
     loss = keras_rcnn.losses.rpn.proposal(anchors, image_shape=image_shape, stride=stride)(y_true, y_pred)
 
-    assert keras.backend.eval(loss) == 0.0
+    assert keras.backend.eval(loss) <= 0.0
