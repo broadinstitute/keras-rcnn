@@ -6,11 +6,11 @@ def anchor(base_size=16, ratios=None, scales=None):
     Generates a regular grid of multi-aspect and multi-scale anchor boxes.
     """
     if ratios is None:
-        ratios = keras.backend.variable([0.5, 1, 2])
+        ratios = keras.backend.cast([0.5, 1, 2], 'float32')
 
     if scales is None:
-        scales = keras.backend.variable([8, 16, 32])
-    base_anchor = keras.backend.variable([1, 1, base_size, base_size]) - 1
+        scales = keras.backend.cast([8, 16, 32], 'float32')
+    base_anchor = keras.backend.cast([1, 1, base_size, base_size], 'float32') - 1
     base_anchor = keras.backend.expand_dims(base_anchor, 0)
     #import pdb
     #pdb.set_trace()
