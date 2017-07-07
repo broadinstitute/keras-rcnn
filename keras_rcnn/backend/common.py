@@ -16,6 +16,7 @@ def anchor(base_size=16, ratios=None, scales=None):
     #pdb.set_trace()
     ratio_anchors = _ratio_enum(base_anchor, ratios)
     anchors = _scale_enum(ratio_anchors, scales)
+
     return anchors
 
 
@@ -55,6 +56,7 @@ def clip(boxes, shape):
     return keras.backend.concatenate(proposals, axis = 1)
 
 
+
 def _mkanchors(ws, hs, x_ctr, y_ctr):
     """
     Given a vector of widths (ws) and heights (hs) around a center
@@ -70,6 +72,7 @@ def _mkanchors(ws, hs, x_ctr, y_ctr):
     col3 = keras.backend.reshape(x_ctr + 0.5 * (ws - 1), (-1, 1))
     col4 = keras.backend.reshape(y_ctr + 0.5 * (hs - 1), (-1, 1))
     anchors = keras.backend.concatenate((col1, col2, col3, col4), axis = 1)
+
     return anchors
 
 

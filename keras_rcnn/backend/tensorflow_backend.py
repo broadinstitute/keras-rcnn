@@ -298,4 +298,3 @@ def inside_image(y_pred, img_info):
     inds_inside = keras.backend.cast(inds_inside, tensorflow.int32)
 
     return inds_inside[:, 0], tensorflow.reshape(tensorflow.gather(y_pred, inds_inside), [keras.backend.shape(inds_inside)[0], 4]) 
-
