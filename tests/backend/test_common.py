@@ -6,7 +6,7 @@ import keras
 import keras.backend
 
 def test_anchor():
-    x = keras.backend.variable(numpy.array(
+    x = numpy.array(
       [[ -84.,  -40.,  99.,  55.],
        [-176.,  -88., 191., 103.],
        [-360., -184., 375., 199.],
@@ -16,10 +16,9 @@ def test_anchor():
        [ -36.,  -80.,  51.,  95.],
        [ -80., -168.,  95., 183.],
        [-168., -344., 183., 359.]]
-    ))
+    )
     y = keras_rcnn.backend.anchor()
-    assert keras.backend.eval(keras.backend.all(keras.backend.equal(keras.backend.eval(x), keras.backend.eval(y))))
-
+    numpy.testing.assert_array_almost_equal(x, keras.backend.eval(y))
 
 def test_clip():
     boxes = numpy.array([[0,0,0,0], [1, 2, 3, 4], [-4, 2, 1000, 6000], [3, -10, 223, 224]])
@@ -45,10 +44,10 @@ def test_bbox_transform():
 def test_mkanchors():
     ws = numpy.array([1,2,3])
     hs = numpy.array([4,5,6])
-    x_ctr = 1
-    y_ctr = 2
-    ws = keras.backend.variable(ws)
-    hs = keras.backend.variable(hs)
+    x_ctr = keras.backend.variable([1], 'float32')
+    y_ctr = keras.backend.variable([2], 'float32')
+    ws = keras.backend.variable(ws, 'float32')
+    hs = keras.backend.variable(hs, 'float32')
     results = _mkanchors(ws, hs, x_ctr, y_ctr)
     results = keras.backend.eval(results)
     expected = numpy.array([[1, 0.5, 1, 3.5], [0.5, 0, 1.5, 4 ] , [0, -0.5, 2, 4.5] ])
@@ -56,7 +55,7 @@ def test_mkanchors():
 
 
 def test_ratio_enum():
-    anchor = numpy.array([0, 0, 0, 0])
+    anchor = numpy.expand_dims(numpy.array([0, 0, 0, 0]), 0)
     ratios = numpy.array([1, 2, 3])
     anchor = keras.backend.variable(anchor)
     ratios = keras.backend.variable(ratios)
@@ -64,7 +63,7 @@ def test_ratio_enum():
     results = keras.backend.eval(results)
     expected = numpy.array([[ 0. , 0. , 0. , 0. ], [ 0. , -0.5, 0. , 0.5], [ 0. , -1. , 0. , 1. ]])
     numpy.testing.assert_array_equal(results, expected)
-    anchor = numpy.array([2, 3, 100, 100])
+    anchor = numpy.expand_dims(numpy.array([2, 3, 100, 100]), 0)
     anchor = keras.backend.variable(anchor)
     results = _ratio_enum(anchor, ratios)
     results = keras.backend.eval(results)
@@ -73,7 +72,7 @@ def test_ratio_enum():
 
 
 def test_scale_enum():
-    anchor = numpy.array([0, 0, 0, 0])
+    anchor = numpy.expand_dims(numpy.array([0, 0, 0, 0]), 0)
     scales = numpy.array([1, 2, 3])
     anchor = keras.backend.variable(anchor)
     scales = keras.backend.variable(scales)
@@ -81,7 +80,7 @@ def test_scale_enum():
     results = keras.backend.eval(results)
     expected = numpy.array([[0, 0, 0, 0], [-0.5, -0.5, 0.5, 0.5], [-1. , -1. , 1. , 1. ]])
     numpy.testing.assert_array_equal(results, expected)
-    anchor = numpy.array([2, 3, 100, 100])
+    anchor = keras.backend.cast(numpy.expand_dims(numpy.array([2, 3, 100, 100]), 0), 'float32')
     anchor = keras.backend.variable(anchor)
     results = _scale_enum(anchor, scales)
     results = keras.backend.eval(results)
@@ -90,16 +89,14 @@ def test_scale_enum():
 
 
 def test_whctrs():
-    anchor = numpy.array([0,0,0,0]) 
-    anchor = keras.backend.variable(anchor)
+    anchor = keras.backend.cast(keras.backend.expand_dims([0,0,0,0], 0), 'float32')
     results0, results1, results2, results3 = _whctrs(anchor)
     results = numpy.array([keras.backend.eval(results0), keras.backend.eval(results1), keras.backend.eval(results2), keras.backend.eval(results3)])
-    expected = numpy.array([1,1,0,0])
+    expected = numpy.expand_dims([1,1,0,0], 1)
     numpy.testing.assert_array_equal(results, expected)
-    anchor = numpy.array([2, 3, 100, 100])
-    anchor = keras.backend.variable(anchor)
+    anchor = keras.backend.cast(keras.backend.expand_dims([2, 3, 100, 100], 0), 'float32')
     results0, results1, results2, results3 = _whctrs(anchor)
     results = numpy.array([keras.backend.eval(results0), keras.backend.eval(results1), keras.backend.eval(results2), keras.backend.eval(results3)])
-    expected = numpy.array( [99, 98, 51, 51.5])
+    expected = numpy.expand_dims([99, 98, 51, 51.5], 1)
     numpy.testing.assert_array_equal(results, expected)
 
