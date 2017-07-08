@@ -5,8 +5,6 @@ import tensorflow
 
 def separate_pred(y_pred):
     n_anchors = tensorflow.shape(y_pred)[-1] // 5
-    #import pdb
-    #pdb.set_trace()
     return y_pred[:, :, :, 0 : 4 * n_anchors], y_pred[:, :, :, 4 * n_anchors : 5 * n_anchors]
 
 
@@ -29,21 +27,34 @@ def encode(features, image_shape, y_true, stride = 16):
     return bbox_labels, bbox_reg_targets, inds_inside, tensorflow.shape(shifted_anchors)[0]
 
 
-def proposal(anchors, *args, **kwargs):
+def proposal(anchors, image_shape, stride, *args, **kwargs):
     def f(y_true, y_pred):
         # separate y_pred into rpn_cls_pred and rpn_reg_pred
         y_pred_regression, y_pred_classification = separate_pred(y_pred)
 
         # convert y_true from gt_boxes to gt_anchors
-        if 'image_shape' in kwargs:
-            image_shape = kwargs['image_shape']
-        if 'stride' in kwargs:
-            stride = kwargs['stride']
-
         features = tensorflow.shape(y_pred)[1:3]
 
         gt_classification, gt_regression, inds_inside, num_shifted_anchors = encode(features, image_shape, y_true, stride)
-
+        y_true_classification = tensorflow.zeros((1, features[0], features[1], anchors * 2))
+        y_true_regression = tensorflow.zeros((1, features[0], features[1], anchors * 8))
+        #import pdb
+        #pdb.set_trace() 
+        z = tensorflow.expand_dims(tensorflow.zeros_like(inds_inside), 1)
+        i = tensorflow.expand_dims(inds_inside // (anchors * features[1]), 1)
+        j = tensorflow.expand_dims(inds_inside // anchors % features[1], 1)
+        a = tensorflow.expand_dims((inds_inside % anchors) * tensorflow.cast(gt_classification, tensorflow.int32), 1)
+        zz = tensorflow.tile(z, [4, 1])
+        ii = tensorflow.tile(i, [4, 1])
+        jj = tensorflow.tile(j, [4, 1])
+        aa = tensorflow.concat([a, a + 1, a + 2, a + 3], 0)
+        gt_r1 = tensorflow.tile(gt_classification, [4])
+        
+        y_true_classification = tensorflow.scatter_nd_update(tensorflow.Variable(y_true_classification, validate_shape=False), tensorflow.concat([z, i, j, a], 1), gt_classification)
+        y_true_classification = tensorflow.scatter_nd_update(y_true_classification, tensorflow.concat([z, i, j, anchors + a], 1), gt_classification)
+        y_true_regression = tensorflow.scatter_nd_update(tensorflow.Variable(y_true_regression, validate_shape=False), tensorflow.concat([zz, ii, jj, aa], 1), gt_r1)
+        y_true_regression = tensorflow.scatter_nd_update(y_true_regression, tensorflow.concat([zz, ii, jj, anchors * 4 + aa], 1), tensorflow.reshape(gt_regression, (-1, )))
+        '''
         N = features[0] * features[1] * anchors
         ii = tensorflow.constant(0)
         initial_y_true_classification = tensorflow.TensorArray(size = N, dtype = tensorflow.float32)
@@ -95,7 +106,7 @@ def proposal(anchors, *args, **kwargs):
         y_true_regression = tensorflow.concat([tensorflow.reshape(r1, (1, features[0], features[1], anchors*4)), tensorflow.reshape(r2, (1, features[0], features[1], anchors*4))], axis=3)
         y_true_classification = tensorflow.reshape(y_true_classification, (1, features[0], features[1], anchors))
         y_true_classification = tensorflow.concat([y_true_classification, y_true_classification], axis=3)
-
+        '''
       
         classification = _classification(anchors=anchors)(y_true_classification, y_pred_classification)
 

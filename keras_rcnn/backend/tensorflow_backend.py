@@ -114,33 +114,17 @@ def overlap(a, b):
     -------
     overlaps: (N, K) ndarray of overlap between boxes and query_boxes
     """
-    N = keras.backend.shape(a)[0]
-    K = keras.backend.shape(b)[0]
-    i = tensorflow.constant(0)
-    initial_overlaps = tensorflow.Variable([])
-
-    def cond(i, l):
-        return i < N
-
-    def body(i, l):
-        area = ((b[:, 2] - b[:, 0] + 1) * (b[:, 3] - b[:, 1] + 1))
-        iw = tensorflow.maximum( (tensorflow.minimum(a[i, 2], b[:, 2]) - tensorflow.maximum(a[i, 0], b[:, 0]) + 1), 0.0 )
-        ih = tensorflow.maximum( (tensorflow.minimum(a[i, 3], b[:, 3]) - tensorflow.maximum(a[i, 1], b[:, 1]) + 1), 0.0 )
-        ua = (a[i, 2] - a[i, 0] + 1) * (a[i, 3] - a[i, 1] + 1) + area - iw * ih
-        iou = iw * ih / ua
-        l = tensorflow.concat([l, iou], 0)
-        return i+1, l
-
-    index, final_overlaps = tensorflow.while_loop(
-        cond, 
-        body, 
-        [i, initial_overlaps], 
-        shape_invariants=[i.get_shape(), tensorflow.TensorShape([None])]
-    )
-
-    final_overlaps = tensorflow.reshape(final_overlaps, (N, K))
-
-    return final_overlaps
+    #import pdb
+    #pdb.set_trace()
+    area = (b[:, 2] - b[:, 0] + 1) * (b[:, 3] - b[:, 1] + 1)
+    iw = tensorflow.minimum(keras.backend.expand_dims(a[:, 2], 1), b[:, 2]) - tensorflow.maximum(keras.backend.expand_dims(a[:, 0], 1), b[:, 0]) + 1
+    ih = tensorflow.minimum(keras.backend.expand_dims(a[:, 3], 1), b[:, 3]) - tensorflow.maximum(keras.backend.expand_dims(a[:, 1], 1), b[:, 1]) + 1
+    iw = tensorflow.maximum(iw, 0)
+    ih = tensorflow.maximum(ih, 0)
+    ua = tensorflow.expand_dims((a[:, 2] - a[:, 0] + 1) * (a[:, 3] - a[:, 1] + 1), 1) + area - iw * ih
+    ua = tensorflow.maximum(ua, 0.0001)
+    
+    return iw * ih / ua
 
 
 def overlapping(y_true, y_pred, inds_inside):

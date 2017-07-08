@@ -77,6 +77,6 @@ def test_proposal():
     y_true = tensorflow.convert_to_tensor(y_true, tensorflow.float32)
     y_pred = tensorflow.convert_to_tensor(y_pred, tensorflow.float32)
 
-    loss = keras_rcnn.losses.rpn.proposal(anchors, image_shape=image_shape, stride=stride)(y_true, y_pred)
+    loss = keras_rcnn.losses.rpn.proposal(anchors, image_shape, stride)(y_true, y_pred)
 
     assert keras.backend.eval(loss) <= 0.0
