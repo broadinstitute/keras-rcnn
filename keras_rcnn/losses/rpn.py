@@ -54,66 +54,13 @@ def proposal(anchors, image_shape, stride, *args, **kwargs):
         y_true_classification = tensorflow.scatter_nd_update(y_true_classification, tensorflow.concat([z, i, j, anchors + a], 1), gt_classification)
         y_true_regression = tensorflow.scatter_nd_update(tensorflow.Variable(y_true_regression, validate_shape=False), tensorflow.concat([zz, ii, jj, aa], 1), gt_r1)
         y_true_regression = tensorflow.scatter_nd_update(y_true_regression, tensorflow.concat([zz, ii, jj, anchors * 4 + aa], 1), tensorflow.reshape(gt_regression, (-1, )))
-        '''
-        N = features[0] * features[1] * anchors
-        ii = tensorflow.constant(0)
-        initial_y_true_classification = tensorflow.TensorArray(size = N, dtype = tensorflow.float32)
-        initial_y_true_regression1 = tensorflow.TensorArray(size = N * 4, dtype = tensorflow.float32)
-        initial_y_true_regression2 = tensorflow.TensorArray(size = N * 4, dtype = tensorflow.float32)
-
-        def cond(ii, *args):
-            return ii < N
-
-        def body(ii, c, r1, r2):
-            def not_inds(ii, c, r1, r2):
-                c = c.write(ii, tensorflow.cast(0, tensorflow.float32))
-                r1 = r1.write(ii * 4, tensorflow.cast(0, tensorflow.float32))
-                r1 = r1.write(ii * 4+1, tensorflow.cast(0, tensorflow.float32))
-                r1 = r1.write(ii * 4+2, tensorflow.cast(0, tensorflow.float32))
-                r1 = r1.write(ii * 4+3, tensorflow.cast(0, tensorflow.float32))
-                r2 = r2.write(ii * 4, tensorflow.cast(0, tensorflow.float32))
-                r2 = r2.write(ii * 4+1, tensorflow.cast(0, tensorflow.float32))
-                r2 = r2.write(ii * 4+2, tensorflow.cast(0, tensorflow.float32))
-                r2 = r2.write(ii * 4+3, tensorflow.cast(0, tensorflow.float32))
-                return ii+1, c, r1, r2
         
-            def in_inds(ii, c, r1, r2):
-                idx = tensorflow.cast(tensorflow.where(tensorflow.equal(inds_inside, ii))[0][0], tensorflow.int32)
-                gt_class = gt_classification[idx]
-
-                c = c.write(ii, tensorflow.cast(gt_class, tensorflow.float32))
-                r1 = r1.write(ii * 4, tensorflow.cast(gt_class, tensorflow.float32))
-                r1 = r1.write(ii * 4+1, tensorflow.cast(gt_class, tensorflow.float32))
-                r1 = r1.write(ii * 4+2, tensorflow.cast(gt_class, tensorflow.float32))
-                r1 = r1.write(ii * 4+3, tensorflow.cast(gt_class, tensorflow.float32))
-                r2 = r2.write(ii * 4, gt_regression[idx, 0])
-                r2 = r2.write(ii * 4+1, gt_regression[idx, 1])
-                r2 = r2.write(ii * 4+2, gt_regression[idx, 2])
-                r2 = r2.write(ii * 4+3, gt_regression[idx, 3])
-                return ii+1, c, r1, r2
-        
-            return tensorflow.cond(tensorflow.less(tensorflow.shape(tensorflow.where(tensorflow.equal(inds_inside, ii)))[0], 1), lambda: not_inds(ii, c, r1, r2), lambda: in_inds(ii, c, r1, r2))
-
-        index, y_true_classification, r1, r2 = tensorflow.while_loop(
-                cond, 
-                body, 
-                [ii, initial_y_true_classification, initial_y_true_regression1, initial_y_true_regression2]
-        )
-
-        y_true_classification = y_true_classification.stack()
-        r1 = r1.stack()
-        r2 = r2.stack()
-        y_true_regression = tensorflow.concat([tensorflow.reshape(r1, (1, features[0], features[1], anchors*4)), tensorflow.reshape(r2, (1, features[0], features[1], anchors*4))], axis=3)
-        y_true_classification = tensorflow.reshape(y_true_classification, (1, features[0], features[1], anchors))
-        y_true_classification = tensorflow.concat([y_true_classification, y_true_classification], axis=3)
-        '''
-      
         classification = _classification(anchors=anchors)(y_true_classification, y_pred_classification)
 
         regression = _regression(anchors=anchors)(y_true_regression, y_pred_regression)
-
-        return classification + regression
-
+        loss = classification + regression
+        loss.set_shape((1, 14, 14, 45))
+        return loss
     return f
 
 
