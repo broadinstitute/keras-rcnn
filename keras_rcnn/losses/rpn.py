@@ -44,9 +44,9 @@ def proposal(anchors, image_shape, stride, *args, **kwargs):
         i = tensorflow.expand_dims(inds_inside // (anchors * features[1]), 1)
         j = tensorflow.expand_dims(inds_inside // anchors % features[1], 1)
         a = tensorflow.expand_dims((inds_inside % anchors) * tensorflow.cast(gt_classification, tensorflow.int32), 1)
-        zz = tensorflow.tile(z, [4, 1])
-        ii = tensorflow.tile(i, [4, 1])
-        jj = tensorflow.tile(j, [4, 1])
+        zz = tensorflow.reshape(tensorflow.tile(z, [1, 4]), (-1, 1))
+        ii = tensorflow.reshape(tensorflow.tile(i, [1, 4]), (-1, 1))
+        jj = tensorflow.reshape(tensorflow.tile(j, [1, 4]), (-1, 1))
         aa = tensorflow.concat([a, a + 1, a + 2, a + 3], 0)
         gt_r1 = tensorflow.tile(gt_classification, [4])
         
