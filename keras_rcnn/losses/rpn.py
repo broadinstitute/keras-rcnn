@@ -38,8 +38,7 @@ def proposal(anchors, image_shape, stride, *args, **kwargs):
         gt_classification, gt_regression, inds_inside, num_shifted_anchors = encode(features, image_shape, y_true, stride)
         y_true_classification = tensorflow.zeros((1, features[0], features[1], anchors * 2))
         y_true_regression = tensorflow.zeros((1, features[0], features[1], anchors * 8))
-        #import pdb
-        #pdb.set_trace() 
+        
         z = tensorflow.expand_dims(tensorflow.zeros_like(inds_inside), 1)
         i = tensorflow.expand_dims(inds_inside // (anchors * features[1]), 1)
         j = tensorflow.expand_dims(inds_inside // anchors % features[1], 1)
@@ -59,7 +58,7 @@ def proposal(anchors, image_shape, stride, *args, **kwargs):
 
         regression = _regression(anchors=anchors)(y_true_regression, y_pred_regression)
         loss = classification + regression
-        loss.set_shape((1, 14, 14, 45))
+        loss.set_shape((1, image_shape[0], image_shape[1], anchors * 5))
         return loss
     return f
 

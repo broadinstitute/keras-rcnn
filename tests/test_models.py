@@ -1,8 +1,8 @@
 
 import keras.layers
-
 import keras_rcnn.losses.rpn
 import keras_rcnn.models
+import numpy
 
 def test_models():
 	options = {
@@ -53,3 +53,8 @@ def test_models():
 	loss = keras_rcnn.losses.rpn.proposal(9, (224,224), 16)
 	model.compile("adam", loss)
 
+	x = keras.backend.variable(numpy.random.random((1, 224, 224, 3)))
+	a = keras.backend.variable(numpy.random.random((1, 14, 14, 9 * 1)))
+	b = keras.backend.variable(numpy.random.random((1, 14, 14, 9 * 4)))
+
+	#model.fit(x, [a, b])
