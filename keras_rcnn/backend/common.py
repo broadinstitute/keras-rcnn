@@ -1,6 +1,7 @@
 import keras.backend
 import numpy
 
+
 def anchor(base_size=16, ratios=None, scales=None):
     """
     Generates a regular grid of multi-aspect and multi-scale anchor boxes.
@@ -40,7 +41,7 @@ def bbox_transform(ex_rois, gt_rois):
 
     targets = keras.backend.transpose(targets)
 
-    return targets
+    return keras.backend.cast(targets, 'float32')
 
 
 def clip(boxes, shape):
@@ -62,6 +63,7 @@ def _mkanchors(ws, hs, x_ctr, y_ctr):
     Given a vector of widths (ws) and heights (hs) around a center
     (x_ctr, y_ctr), output a set of anchors (windows).
     """
+<<<<<<< HEAD
     #import pdb
     #pdb.set_trace() 
     #ws = keras.backend.expand_dims(ws, axis=1)
@@ -73,6 +75,16 @@ def _mkanchors(ws, hs, x_ctr, y_ctr):
     col4 = keras.backend.reshape(y_ctr + 0.5 * (hs - 1), (-1, 1))
     anchors = keras.backend.concatenate((col1, col2, col3, col4), axis = 1)
 
+=======
+
+    ws = keras.backend.expand_dims(ws, axis=1)
+    hs = keras.backend.expand_dims(hs, axis=1)
+
+    anchors = keras.backend.concatenate((x_ctr - 0.5 * (ws - 1),
+                                         y_ctr - 0.5 * (hs - 1),
+                                         x_ctr + 0.5 * (ws - 1),
+                                         y_ctr + 0.5 * (hs - 1)), axis=1)
+>>>>>>> broadinstitute/losses
     return anchors
 
 
