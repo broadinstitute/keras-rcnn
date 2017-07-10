@@ -1,6 +1,7 @@
 import keras.backend
 import numpy
 
+
 def anchor(base_size=16, ratios=None, scales=None):
     """
     Generates a regular grid of multi-aspect and multi-scale anchor boxes.
@@ -12,8 +13,7 @@ def anchor(base_size=16, ratios=None, scales=None):
         scales = keras.backend.cast([8, 16, 32], 'float32')
     base_anchor = keras.backend.cast([1, 1, base_size, base_size], 'float32') - 1
     base_anchor = keras.backend.expand_dims(base_anchor, 0)
-    #import pdb
-    #pdb.set_trace()
+
     ratio_anchors = _ratio_enum(base_anchor, ratios)
     anchors = _scale_enum(ratio_anchors, scales)
 
@@ -40,7 +40,7 @@ def bbox_transform(ex_rois, gt_rois):
 
     targets = keras.backend.transpose(targets)
 
-    return targets
+    return keras.backend.cast(targets, 'float32')
 
 
 def clip(boxes, shape):
@@ -62,10 +62,6 @@ def _mkanchors(ws, hs, x_ctr, y_ctr):
     Given a vector of widths (ws) and heights (hs) around a center
     (x_ctr, y_ctr), output a set of anchors (windows).
     """
-    #import pdb
-    #pdb.set_trace() 
-    #ws = keras.backend.expand_dims(ws, axis=1)
-    #hs = keras.backend.expand_dims(hs, axis=1)
     
     col1 = keras.backend.reshape(x_ctr - 0.5 * (ws - 1), (-1, 1))
     col2 = keras.backend.reshape(y_ctr - 0.5 * (hs - 1), (-1, 1))
@@ -97,8 +93,6 @@ def _scale_enum(anchor, scales):
     """
 
     w, h, x_ctr, y_ctr = _whctrs(anchor)
-    #import pdb
-    #pdb.set_trace()
     ws = keras.backend.expand_dims(w, 1) * scales
     hs = keras.backend.expand_dims(h, 1) * scales
     anchors = _mkanchors(ws, hs, x_ctr, y_ctr)

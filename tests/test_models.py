@@ -1,60 +1,78 @@
-
 import keras.layers
+import keras.backend
+import keras.models
+import numpy
 import keras_rcnn.losses.rpn
 import keras_rcnn.models
-import numpy
 
-def test_models():
-	options = {
-	    "activation": "relu",
-	    "kernel_size": (3, 3),
-	    "padding": "same"
-	}
+options = {
+    "activation": "relu",
+    "kernel_size": (3, 3),
+    "padding": "same"
+}
 
-	x = keras.layers.Input((224, 224, 3))
+image = keras.layers.Input((224, 224, 3))
 
-	y = keras.layers.Conv2D(64, **options)(x)
-	y = keras.layers.Conv2D(64, **options)(y)
+y_true = keras.layers.Input((None, 4), name="y_true")
 
-	y = keras.layers.MaxPooling2D(strides=(2, 2))(y)
 
-	y = keras.layers.Conv2D(128, **options)(y)
-	y = keras.layers.Conv2D(128, **options)(y)
+features = keras.layers.Conv2D(64, **options)(image)
+features = keras.layers.Conv2D(64, **options)(features)
 
-	y = keras.layers.MaxPooling2D(strides=(2, 2))(y)
+features = keras.layers.MaxPooling2D(strides=(2, 2))(features)
 
-	y = keras.layers.Conv2D(256, **options)(y)
-	y = keras.layers.Conv2D(256, **options)(y)
-	y = keras.layers.Conv2D(256, **options)(y)
-	y = keras.layers.Conv2D(256, **options)(y)
+features = keras.layers.Conv2D(128, **options)(features)
+features = keras.layers.Conv2D(128, **options)(features)
 
-	y = keras.layers.MaxPooling2D(strides=(2, 2))(y)
+features = keras.layers.MaxPooling2D(strides=(2, 2))(features)
 
-	y = keras.layers.Conv2D(512, **options)(y)
-	y = keras.layers.Conv2D(512, **options)(y)
-	y = keras.layers.Conv2D(512, **options)(y)
-	y = keras.layers.Conv2D(512, **options)(y)
+features = keras.layers.Conv2D(256, **options)(features)
+features = keras.layers.Conv2D(256, **options)(features)
+features = keras.layers.Conv2D(256, **options)(features)
+features = keras.layers.Conv2D(256, **options)(features)
 
-	y = keras.layers.MaxPooling2D(strides=(2, 2))(y)
+features = keras.layers.MaxPooling2D(strides=(2, 2))(features)
 
-	y = keras.layers.Conv2D(512, **options)(y)
-	y = keras.layers.Conv2D(512, **options)(y)
-	y = keras.layers.Conv2D(512, **options)(y)
+features = keras.layers.Conv2D(512, **options)(features)
+features = keras.layers.Conv2D(512, **options)(features)
+features = keras.layers.Conv2D(512, **options)(features)
+features = keras.layers.Conv2D(512, **options)(features)
 
-	y = keras.layers.Conv2D(512, **options)(y)
+features = keras.layers.MaxPooling2D(strides=(2, 2))(features)
 
-	a = keras.layers.Conv2D(9 * 1, (1, 1), activation="sigmoid")(y)
-	b = keras.layers.Conv2D(9 * 4, (1, 1))(y)
+features = keras.layers.Conv2D(512, **options)(features)
+features = keras.layers.Conv2D(512, **options)(features)
+features = keras.layers.Conv2D(512, **options)(features)
 
-	y = keras.layers.concatenate([a, b])
+features = keras.layers.Conv2D(512, **options)(features)
 
-	model = keras.models.Model(x, y)
+classification = keras.layers.Conv2D(9 * 1, (1, 1), activation="sigmoid")(features)
+regression = keras.layers.Conv2D(9 * 4, (1, 1))(features)
 
-	loss = keras_rcnn.losses.rpn.proposal(9, (224,224), 16)
-	model.compile("adam", loss)
+y_pred = keras.layers.concatenate([classification, regression])
 
-	x = keras.backend.variable(numpy.random.random((1, 224, 224, 3)))
-	a = keras.backend.variable(numpy.random.random((1, 14, 14, 9 * 1)))
-	b = keras.backend.variable(numpy.random.random((1, 14, 14, 9 * 4)))
+model = keras.models.Model(image, features)
 
-	#model.fit(x, [a, b])
+loss = keras_rcnn.losses.rpn.proposal(9, (224, 224), 16)
+
+def example(x):
+    y_true, y_pred = x
+
+    return loss(y_true, y_pred)
+
+    # use the following for testing:
+    # return y_true
+
+
+loss = keras.layers.Lambda(example)([y_true, y_pred])
+
+model = keras.models.Model([image, y_true], loss)
+
+model.add_loss(keras.backend.sum(loss, axis=None))
+
+model.compile("adam", loss=[None], loss_weights=[None])
+
+a = numpy.random.random((1, 224, 224, 3))
+b = numpy.random.random((1, 10, 4))
+
+model.fit([a, b], [None])

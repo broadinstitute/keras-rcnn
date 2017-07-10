@@ -2,10 +2,10 @@ import keras.backend
 import keras_rcnn.backend
 import numpy
 import tensorflow
-
+import keras.losses
 def separate_pred(y_pred):
-    n_anchors = tensorflow.shape(y_pred)[-1] // 5
-    return y_pred[:, :, :, 0 : 4 * n_anchors], y_pred[:, :, :, 4 * n_anchors : 5 * n_anchors]
+    anchors = tensorflow.shape(y_pred)[-1] // 5
+    return y_pred[:, :, :, 0 : 4 * anchors], y_pred[:, :, :, 4 * anchors : 5 * anchors]
 
 
 def encode(features, image_shape, y_true, stride = 16):
@@ -15,7 +15,7 @@ def encode(features, image_shape, y_true, stride = 16):
 
     # indices of gt boxes with the greatest overlap, bbox labels
     # TODO: assert y_true.shape[0] == 1
-    y_true = tensorflow.gather(y_true, tensorflow.constant(0))
+    y_true = y_true[0, :, :]
     argmax_overlaps_inds, bbox_labels = keras_rcnn.backend.label(y_true, all_inside_bbox, inds_inside)
 
     # gt boxes
@@ -24,18 +24,21 @@ def encode(features, image_shape, y_true, stride = 16):
     # Convert fixed anchors in (x, y, w, h) to (dx, dy, dw, dh)
     bbox_reg_targets = keras_rcnn.backend.bbox_transform(all_inside_bbox, gt_boxes)
 
-    return bbox_labels, bbox_reg_targets, inds_inside, tensorflow.shape(shifted_anchors)[0]
+
+    return bbox_labels, bbox_reg_targets, inds_inside
+
 
 
 def proposal(anchors, image_shape, stride, *args, **kwargs):
+
     def f(y_true, y_pred):
         # separate y_pred into rpn_cls_pred and rpn_reg_pred
         y_pred_regression, y_pred_classification = separate_pred(y_pred)
 
         # convert y_true from gt_boxes to gt_anchors
-        features = tensorflow.shape(y_pred)[1:3]
+        features = y_pred.get_shape().as_list()[1:3]
 
-        gt_classification, gt_regression, inds_inside, num_shifted_anchors = encode(features, image_shape, y_true, stride)
+        gt_classification, gt_regression, inds_inside = encode(features, image_shape, y_true, stride)
         y_true_classification = tensorflow.zeros((1, features[0], features[1], anchors * 2))
         y_true_regression = tensorflow.zeros((1, features[0], features[1], anchors * 8))
         
@@ -48,18 +51,22 @@ def proposal(anchors, image_shape, stride, *args, **kwargs):
         jj = tensorflow.reshape(tensorflow.tile(j, [1, 4]), (-1, 1))
         aa = tensorflow.concat([a, a + 1, a + 2, a + 3], 0)
         gt_r1 = tensorflow.tile(gt_classification, [4])
-        
+
         y_true_classification = tensorflow.scatter_nd_update(tensorflow.Variable(y_true_classification, validate_shape=False), tensorflow.concat([z, i, j, a], 1), gt_classification)
         y_true_classification = tensorflow.scatter_nd_update(y_true_classification, tensorflow.concat([z, i, j, anchors + a], 1), gt_classification)
         y_true_regression = tensorflow.scatter_nd_update(tensorflow.Variable(y_true_regression, validate_shape=False), tensorflow.concat([zz, ii, jj, aa], 1), gt_r1)
         y_true_regression = tensorflow.scatter_nd_update(y_true_regression, tensorflow.concat([zz, ii, jj, anchors * 4 + aa], 1), tensorflow.reshape(gt_regression, (-1, )))
-        
+
+        y_true_classification = tensorflow.reshape(y_true_classification, (1, features[0], features[1], anchors * 2))
+        y_true_regression = tensorflow.reshape(y_true_regression, (1, features[0], features[1], anchors * 8))
+
         classification = _classification(anchors=anchors)(y_true_classification, y_pred_classification)
 
         regression = _regression(anchors=anchors)(y_true_regression, y_pred_regression)
         loss = classification + regression
-        loss.set_shape((1, image_shape[0], image_shape[1], anchors * 5))
+
         return loss
+
     return f
 
 

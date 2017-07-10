@@ -16,7 +16,6 @@ def test_separate_pred():
     assert keras.backend.eval(keras_rcnn.losses.rpn.separate_pred(y_pred)[0]).shape == (1, features[0], features[1], 4 * anchors)
     assert keras.backend.eval(keras_rcnn.losses.rpn.separate_pred(y_pred)[1]).shape == (1, features[0], features[1], anchors)
 
-
 def test_classification():
     n_anchors = 9
     rpn_cls = keras_rcnn.losses.rpn._classification(n_anchors)

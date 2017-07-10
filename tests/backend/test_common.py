@@ -2,8 +2,6 @@ import keras_rcnn.backend
 import numpy
 from keras_rcnn.backend.common import _mkanchors, _scale_enum, _ratio_enum, _whctrs
 import numpy.testing
-import keras
-import keras.backend
 
 def test_anchor():
     x = numpy.array(
@@ -54,7 +52,6 @@ def test_mkanchors():
     expected = numpy.array([[1, 0.5, 1, 3.5], [0.5, 0, 1.5, 4 ] , [0, -0.5, 2, 4.5] ])
     numpy.testing.assert_array_equal(results, expected)
 
-
 def test_ratio_enum():
     anchor = numpy.expand_dims(numpy.array([0, 0, 0, 0]), 0)
     ratios = numpy.array([1, 2, 3])
@@ -70,7 +67,6 @@ def test_ratio_enum():
     results = keras.backend.eval(results)
     expected = numpy.array([[ 2.5, 3. , 99.5, 100. ], [ 16.5, -18. , 85.5, 121. ], [ 23. , -33.5, 79. , 136.5]])
     numpy.testing.assert_array_equal(results, expected)
-
 
 def test_scale_enum():
     anchor = numpy.expand_dims(numpy.array([0, 0, 0, 0]), 0)
