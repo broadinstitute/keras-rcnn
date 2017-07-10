@@ -137,30 +137,6 @@ def test_inside_image():
     assert all_inside_anchors.shape == (84, 4)
 
 
-def test_label():
-    stride = 16
-    feat_h, feat_w = (14, 14)
-    img_info = (224, 224, 1)
-
-    gt_boxes = numpy.zeros((91, 4))
-    gt_boxes = keras.backend.variable(gt_boxes)
-
-    all_bbox = keras_rcnn.backend.shift((feat_h, feat_w), stride)
-
-    inds_inside, all_inside_bbox = keras_rcnn.backend.inside_image(all_bbox, img_info)
-
-    argmax_overlaps_inds, bbox_labels = keras_rcnn.backend.label(gt_boxes, all_inside_bbox, inds_inside)
-
-    argmax_overlaps_inds = keras.backend.eval(argmax_overlaps_inds)
-    bbox_labels = keras.backend.eval(bbox_labels)
-
-    assert argmax_overlaps_inds.shape == (84, )
-
-    assert max_overlaps.shape == (84, )
-
-    assert gt_argmax_overlaps_inds.shape == (91, )
-
-
 def test_crop_and_resize():
     image = keras.backend.variable(numpy.ones((1, 28, 28, 3)))
     boxes = keras.backend.variable(numpy.array([[[0.1, 0.1, 0.2, 0.2],[0.5, 0.5, 0.8, 0.8]]]))
