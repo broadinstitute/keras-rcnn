@@ -3,7 +3,11 @@ import tensorflow
 
 import keras_rcnn.backend
 
-
+RPN_NEGATIVE_OVERLAP = 0.3		
+RPN_POSITIVE_OVERLAP = 0.7		
+RPN_FG_FRACTION = 0.5		
+RPN_BATCHSIZE = 256
+    
 def bbox_transform_inv(shifted, boxes):
     def shape_zero():
         return keras.backend.zeros_like(keras.backend.shape(boxes)[1], dtype=boxes.dtype)
