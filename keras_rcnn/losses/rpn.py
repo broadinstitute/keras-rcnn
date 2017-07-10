@@ -15,8 +15,8 @@ def encode(features, image_shape, y_true, stride = 16):
 
     # indices of gt boxes with the greatest overlap, bbox labels
     # TODO: assert y_true.shape[0] == 1
-
-    argmax_overlaps_inds, bbox_labels = keras_rcnn.backend.label(y_true[0, :, :], all_inside_bbox, inds_inside)
+    y_true = y_true[0, :, :]
+    argmax_overlaps_inds, bbox_labels = keras_rcnn.backend.label(y_true, all_inside_bbox, inds_inside)
 
     # gt boxes
     gt_boxes = tensorflow.gather(y_true, argmax_overlaps_inds)
