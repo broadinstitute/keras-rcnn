@@ -16,7 +16,8 @@ def test_anchor():
        [-168., -344., 183., 359.]]
     )
     y = keras_rcnn.backend.anchor()
-    numpy.testing.assert_array_almost_equal(x, keras.backend.eval(y))
+    y = keras.backend.eval(y)
+    numpy.testing.assert_array_almost_equal(x, y)
 
 def test_clip():
     boxes = numpy.array([[0,0,0,0], [1, 2, 3, 4], [-4, 2, 1000, 6000], [3, -10, 223, 224]])

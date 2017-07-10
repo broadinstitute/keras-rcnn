@@ -64,6 +64,7 @@ def proposal(anchors, image_shape, stride, *args, **kwargs):
 
         regression = _regression(anchors=anchors)(y_true_regression, y_pred_regression)
         loss = classification + regression
+
         return loss
 
     return f

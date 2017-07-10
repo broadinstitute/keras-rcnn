@@ -2,8 +2,6 @@ import keras.layers
 import keras.backend
 import keras.models
 import numpy
-import keras_rcnn.losses.rpn
-import keras_rcnn.models
 
 options = {
     "activation": "relu",
@@ -59,3 +57,4 @@ input_x = numpy.array(numpy.random.random((1, 224, 224, 3)), dtype=numpy.float32
 #output_y = numpy.array(numpy.random.random((1, 14, 14, 9 * 5)), dtype=numpy.float32)
 output_y = numpy.array(numpy.random.random((1, 84, 4)), dtype=numpy.float32)#84 samples: 4 coordinates
 model.fit(x=input_x, y=output_y)
+

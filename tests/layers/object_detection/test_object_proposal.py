@@ -5,58 +5,57 @@ import numpy
 import keras_rcnn.layers
 
 
-class TestObjectProposal:
-    def test_build(self):
-        assert True
+#class TestObjectProposal:
+def test_build():
+	assert True
 
-    def test_call(self):
-        options = {
-            "activation": "relu",
-            "kernel_size": (3, 3),
-            "padding": "same"
-        }
+def test_call():
+	options = {
+	    "activation": "relu",
+	    "kernel_size": (3, 3),
+	    "padding": "same"
+	}
+	shape = (224, 224, 3)
 
-        shape = (224, 224, 3)
+	x = keras.layers.Input(shape)
 
-        x = keras.layers.Input(shape)
+	y = keras.layers.Conv2D(64, **options)(x)
+	y = keras.layers.Conv2D(64, **options)(y)
 
-        y = keras.layers.Conv2D(64, **options)(x)
-        y = keras.layers.Conv2D(64, **options)(y)
+	y = keras.layers.MaxPooling2D(strides=(2, 2))(y)
 
-        y = keras.layers.MaxPooling2D(strides=(2, 2))(y)
+	y = keras.layers.Conv2D(128, **options)(y)
+	y = keras.layers.Conv2D(128, **options)(y)
 
-        y = keras.layers.Conv2D(128, **options)(y)
-        y = keras.layers.Conv2D(128, **options)(y)
+	y = keras.layers.MaxPooling2D(strides=(2, 2))(y)
 
-        y = keras.layers.MaxPooling2D(strides=(2, 2))(y)
+	y = keras.layers.Conv2D(256, **options)(y)
+	y = keras.layers.Conv2D(256, **options)(y)
 
-        y = keras.layers.Conv2D(256, **options)(y)
-        y = keras.layers.Conv2D(256, **options)(y)
+	y = keras.layers.MaxPooling2D(strides=(2, 2))(y)
 
-        y = keras.layers.MaxPooling2D(strides=(2, 2))(y)
+	y = keras.layers.Conv2D(512, **options)(y)
+	y = keras.layers.Conv2D(512, **options)(y)
 
-        y = keras.layers.Conv2D(512, **options)(y)
-        y = keras.layers.Conv2D(512, **options)(y)
+	y = keras.layers.MaxPooling2D(strides=(2, 2))(y)
 
-        y = keras.layers.MaxPooling2D(strides=(2, 2))(y)
+	y = keras.layers.Conv2D(512, **options)(y)
+	y = keras.layers.Conv2D(512, **options)(y)
 
-        y = keras.layers.Conv2D(512, **options)(y)
-        y = keras.layers.Conv2D(512, **options)(y)
+	a = keras.layers.Conv2D(9 * 4, (1, 1))(y)
+	b = keras.layers.Conv2D(9 * 2, (1, 1), activation="sigmoid")(y)
 
-        a = keras.layers.Conv2D(9 * 4, (1, 1))(y)
-        b = keras.layers.Conv2D(9 * 2, (1, 1), activation="sigmoid")(y)
+	y = keras_rcnn.layers.ObjectProposal()([a, b])
 
-        y = keras_rcnn.layers.ObjectProposal()([a, b])
+	model = keras.models.Model(x, y)
 
-        model = keras.models.Model(x, y)
+	model.compile("sgd", "mse")
 
-        model.compile("sgd", "mse")
+	image = numpy.random.rand(1, *shape)
 
-        image = numpy.random.rand(1, *shape)
+	prediction = model.predict(image)
 
-        prediction = model.predict(image)
+	assert prediction.shape == (1, 300, 4)
 
-        assert prediction.shape == (1, 300, 4)
-
-    def test_compute_output_shape(self, object_proposal_layer):
-        assert object_proposal_layer.compute_output_shape((14, 14)) == (None, None, 4)
+def test_compute_output_shape(object_proposal_layer):
+	assert object_proposal_layer.compute_output_shape((14, 14)) == (None, None, 4)
