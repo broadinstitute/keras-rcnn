@@ -4,6 +4,18 @@ import numpy
 import keras_rcnn.losses.rpn
 import tensorflow
 
+def test_separate_pred():
+    anchors = 9
+    features = (14, 14)
+
+    y_pred_classification = numpy.zeros((1, features[0], features[1], anchors))
+    y_pred_regression = numpy.zeros((1, features[0], features[1], anchors * 4))
+
+    y_pred = numpy.concatenate([y_pred_regression, y_pred_classification], -1)
+    y_pred = keras.backend.variable(y_pred)
+    assert keras.backend.eval(keras_rcnn.losses.rpn.separate_pred(y_pred)[0]).shape == (1, features[0], features[1], 4 * anchors)
+    assert keras.backend.eval(keras_rcnn.losses.rpn.separate_pred(y_pred)[1]).shape == (1, features[0], features[1], anchors)
+
 def test_classification():
     n_anchors = 9
     rpn_cls = keras_rcnn.losses.rpn._classification(n_anchors)
@@ -64,6 +76,7 @@ def test_proposal():
     y_true = tensorflow.convert_to_tensor(y_true, tensorflow.float32)
     y_pred = tensorflow.convert_to_tensor(y_pred, tensorflow.float32)
 
-    loss = keras_rcnn.losses.rpn.proposal(anchors, image_shape=image_shape, stride=stride)(y_true, y_pred)
+    loss = keras_rcnn.losses.rpn.proposal(anchors, image_shape, stride)(y_true, y_pred)
 
-    assert keras.backend.eval(loss) == 0.0
+    assert keras.backend.eval(loss) <= 0.0
+    assert keras.backend.int_shape(loss) == (1, 14, 14, 45)
