@@ -11,7 +11,6 @@ def separate_pred(y_pred):
 def encode(features, image_shape, y_true, stride = 16):
     # get all anchors inside bbox
     shifted_anchors = keras_rcnn.backend.shift(features, stride)
-
     inds_inside, all_inside_bbox = keras_rcnn.backend.inside_image(shifted_anchors, image_shape)
 
     # indices of gt boxes with the greatest overlap, bbox labels
@@ -25,11 +24,13 @@ def encode(features, image_shape, y_true, stride = 16):
     # Convert fixed anchors in (x, y, w, h) to (dx, dy, dw, dh)
     bbox_reg_targets = keras_rcnn.backend.bbox_transform(all_inside_bbox, gt_boxes)
 
+
     return bbox_labels, bbox_reg_targets, inds_inside
 
 
 
 def proposal(anchors, image_shape, stride, *args, **kwargs):
+
     def f(y_true, y_pred):
         # separate y_pred into rpn_cls_pred and rpn_reg_pred
         y_pred_regression, y_pred_classification = separate_pred(y_pred)
@@ -66,6 +67,7 @@ def proposal(anchors, image_shape, stride, *args, **kwargs):
         regression = _regression(anchors=anchors)(y_true_regression, y_pred_regression)
         loss = classification + regression
         return loss
+
     return f
 
 

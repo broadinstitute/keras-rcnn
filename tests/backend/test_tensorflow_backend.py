@@ -1,6 +1,5 @@
 import numpy
 import keras.backend
-<<<<<<< HEAD
 import keras_rcnn.backend
 import tensorflow 
 
@@ -106,10 +105,6 @@ def test_balance():
     mpositive = tensorflow.convert_to_tensor(positive, dtype=tensorflow.float32)#keras.backend.variable(positive)
     assert numpy.sum(keras.backend.eval(keras_rcnn.backend.balance(mpositive))) < numpy.sum(positive)
     
-=======
-
-import keras_rcnn.backend
-
 
 def test_crop_and_resize():
     image = keras.backend.variable(numpy.ones((1, 28, 28, 3)))
@@ -119,7 +114,6 @@ def test_crop_and_resize():
     size = [7, 7]
 
     slices = keras_rcnn.backend.crop_and_resize(image, boxes, size)
->>>>>>> broadinstitute/losses
 
     assert keras.backend.eval(slices).shape == (2, 7, 7, 3)
 
@@ -162,7 +156,6 @@ def test_label():
 
     assert argmax_overlaps_inds.shape == (84, )
 
-<<<<<<< HEAD
     assert max_overlaps.shape == (84, )
 
     assert gt_argmax_overlaps_inds.shape == (91, )
@@ -174,9 +167,7 @@ def test_crop_and_resize():
     size = [7, 7]
     slices = keras_rcnn.backend.crop_and_resize(image, boxes, size)
     assert keras.backend.eval(slices).shape == (2, 7, 7, 3)
-=======
     assert bbox_labels.shape == (84, )
->>>>>>> broadinstitute/losses
 
 
 def test_overlap():
@@ -215,8 +206,6 @@ def test_overlap():
 
     numpy.testing.assert_array_equal(overlapping, expected)
 
-<<<<<<< HEAD
-=======
 
 def test_overlapping():
     stride = 16
@@ -248,4 +237,3 @@ def test_shift():
     y = keras.backend.eval(y)
 
     assert y.shape == (1764, 4)
->>>>>>> broadinstitute/losses
