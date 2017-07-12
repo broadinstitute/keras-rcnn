@@ -5,7 +5,8 @@ import keras_rcnn.backend
 
 class ROI(keras.engine.topology.Layer):
     """
-    ROI pooling layer proposed in Mask R-CNN (Kaiming He et. al.).
+    Region of interest (ROI) pooling layer proposed in Mask R-CNN
+    (Kaiming He et. al.).
 
     :param size: Fixed size [h, w], e.g. [7, 7], for the output slices.
     :param stride: Integer, pooling stride.
