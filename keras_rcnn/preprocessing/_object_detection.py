@@ -25,18 +25,18 @@ def intersection(ai, bi):
         return 0
     return area_i
 
-def union(au, bu):
+def union(au, bu, area_intersection):
     area_a = (au[2] - au[0]) * (au[3] - au[1])
     area_b = (bu[2] - bu[0]) * (bu[3] - bu[1])
-    area_u = area_a + area_b - intersection(au, bu)
-    return area_u
+    area_union = area_a + area_b - area_intersection
+    return area_union
 
 def iou(a, b):
     # a and b should be (x1,y1,x2,y2)
     if a[0] >= a[2] or a[1] >= a[3] or b[0] >= b[2] or b[1] >= b[3]:
         return 0.0
     area_i = intersection(a, b)
-    area_u = union(a, b)
+    area_u = union(a, b, area_i)
     return float(area_i) / float(area_u)
 
 
