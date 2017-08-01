@@ -1,1 +1,1 @@
-from ._object_proposal import ObjectProposal
+from .object_proposal import ObjectProposal

@@ -1,1 +1,1 @@
-from ._object_detection import ObjectDetectionGenerator
+from .object_detection import ObjectDetectionGenerator
