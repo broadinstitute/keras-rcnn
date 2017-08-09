@@ -211,7 +211,6 @@ def test_get_bbox_regression_labels():
 
     assert bbox_targets.shape == (10, 4 * num_classes)
 
-
 def test_sample_rois():
     N = 91
     gt_boxes = numpy.zeros((1, N, 4))

@@ -5,18 +5,20 @@ import keras_rcnn.backend
 RPN_FG_FRACTION = 0.5
 RPN_BATCHSIZE = 256
 
+
 def gather_nd(params, indices):
     return tensorflow.gather_nd(params, indices)
 
+
 def matmul(
-    a,
-    b,
-    transpose_a=False,
-    transpose_b=False,
-    adjoint_a=False,
-    adjoint_b=False,
-    a_is_sparse=False,
-    b_is_sparse=False
+        a,
+        b,
+        transpose_a=False,
+        transpose_b=False,
+        adjoint_a=False,
+        adjoint_b=False,
+        a_is_sparse=False,
+        b_is_sparse=False
 ):
     return tensorflow.matmul(
         a,
@@ -29,11 +31,13 @@ def matmul(
         b_is_sparse=b_is_sparse
     )
 
-#TODO: remove globals
+
+# TODO: remove globals
 def argsort(a, axis=-1):
     _, indices = tensorflow.nn.top_k(a, keras.backend.shape(a)[-1])
 
     return indices
+
 
 def scatter_add_tensor(ref, indices, updates, name=None):
     """
@@ -54,18 +58,23 @@ def scatter_add_tensor(ref, indices, updates, name=None):
     :return: Same as ref. Returned as a convenience for operations that want to use the updated values after the update
         is done.
     """
-    with tensorflow.name_scope(name, 'scatter_add_tensor', [ref, indices, updates]) as scope:
+    with tensorflow.name_scope(name, 'scatter_add_tensor',
+                               [ref, indices, updates]) as scope:
         ref = tensorflow.convert_to_tensor(ref, name='ref')
 
         indices = tensorflow.convert_to_tensor(indices, name='indices')
 
         updates = tensorflow.convert_to_tensor(updates, name='updates')
 
-        ref_shape = tensorflow.shape(ref, out_type=indices.dtype, name='ref_shape')
+        ref_shape = tensorflow.shape(ref, out_type=indices.dtype,
+                                     name='ref_shape')
 
-        scattered_updates = tensorflow.scatter_nd(indices, updates, ref_shape, name='scattered_updates')
+        scattered_updates = tensorflow.scatter_nd(indices, updates, ref_shape,
+                                                  name='scattered_updates')
 
-        with tensorflow.control_dependencies([tensorflow.assert_equal(ref_shape, tensorflow.shape(scattered_updates, out_type=indices.dtype))]):
+        with tensorflow.control_dependencies([tensorflow.assert_equal(
+                ref_shape,
+                tensorflow.shape(scattered_updates, out_type=indices.dtype))]):
             output = tensorflow.add(ref, scattered_updates, name=scope)
 
         return output
@@ -100,8 +109,10 @@ def bbox_transform_inv(shifted, boxes):
         dw = boxes[:, 2::4]
         dh = boxes[:, 3::4]
 
-        pred_ctr_x = dx * a[:, keras_rcnn.backend.newaxis] + ctr_x[:, keras_rcnn.backend.newaxis]
-        pred_ctr_y = dy * b[:, keras_rcnn.backend.newaxis] + ctr_y[:, keras_rcnn.backend.newaxis]
+        pred_ctr_x = dx * a[:, keras_rcnn.backend.newaxis] + ctr_x[:,
+                                                             keras_rcnn.backend.newaxis]
+        pred_ctr_y = dy * b[:, keras_rcnn.backend.newaxis] + ctr_y[:,
+                                                             keras_rcnn.backend.newaxis]
 
         pred_w = keras.backend.exp(dw) * a[:, keras_rcnn.backend.newaxis]
         pred_h = keras.backend.exp(dh) * b[:, keras_rcnn.backend.newaxis]
@@ -213,8 +224,9 @@ def subsample_positive_labels(labels):
     size = num_fg_inds - num_fg
 
     def more_positive():
-        #TODO: try to replace tensorflow
-        indices = tensorflow.random_shuffle(keras.backend.reshape(fg_inds, (-1,)))[:size]
+        # TODO: try to replace tensorflow
+        indices = tensorflow.random_shuffle(
+            keras.backend.reshape(fg_inds, (-1,)))[:size]
 
         updates = tensorflow.ones((size,)) * -1
 
@@ -229,7 +241,8 @@ def subsample_positive_labels(labels):
 
     predicate = keras.backend.less_equal(size, 0)
 
-    return tensorflow.cond(predicate, lambda: less_positive(), lambda: more_positive())
+    return tensorflow.cond(predicate, lambda: less_positive(),
+                           lambda: more_positive())
 
 
 def subsample_negative_labels(labels):
@@ -239,15 +252,17 @@ def subsample_negative_labels(labels):
 
     :return:
     """
-    num_bg = RPN_BATCHSIZE - keras.backend.shape(keras_rcnn.backend.where(keras.backend.equal(labels, 1)))[0]
+    num_bg = RPN_BATCHSIZE - keras.backend.shape(
+        keras_rcnn.backend.where(keras.backend.equal(labels, 1)))[0]
     bg_inds = keras_rcnn.backend.where(keras.backend.equal(labels, 0))
     num_bg_inds = keras.backend.shape(bg_inds)[0]
 
     size = num_bg_inds - num_bg
 
     def more_negative():
-        #TODO: try to replace tensorflow
-        indices = tensorflow.random_shuffle(keras.backend.reshape(bg_inds, (-1,)))[:size]
+        # TODO: try to replace tensorflow
+        indices = tensorflow.random_shuffle(
+            keras.backend.reshape(bg_inds, (-1,)))[:size]
 
         updates = tensorflow.ones((size,)) * -1
 
@@ -256,15 +271,18 @@ def subsample_negative_labels(labels):
         indices = keras.backend.reshape(indices, (-1, 1))
 
         return scatter_add_tensor(labels, indices, inverse_labels + updates)
+
     def less_negative():
         return labels
 
     predicate = keras.backend.less_equal(size, 0)
 
-    return tensorflow.cond(predicate, lambda: less_negative(), lambda: more_negative())
+    return tensorflow.cond(predicate, lambda: less_negative(),
+                           lambda: more_negative())
 
 
-def label(y_true, y_pred, inds_inside, RPN_NEGATIVE_OVERLAP=0.3, RPN_POSITIVE_OVERLAP=0.7, clobber_positives=False):
+def label(y_true, y_pred, inds_inside, RPN_NEGATIVE_OVERLAP=0.3,
+          RPN_POSITIVE_OVERLAP=0.7, clobber_positives=False):
     """
     Create bbox labels.
     label: 1 is positive, 0 is negative, -1 is do not care
@@ -279,30 +297,40 @@ def label(y_true, y_pred, inds_inside, RPN_NEGATIVE_OVERLAP=0.3, RPN_POSITIVE_OV
     labels = ones * -1
     zeros = keras.backend.zeros_like(inds_inside, dtype=keras.backend.floatx())
 
-    argmax_overlaps_inds, max_overlaps, gt_argmax_overlaps_inds = overlapping(y_pred, y_true, inds_inside)
+    argmax_overlaps_inds, max_overlaps, gt_argmax_overlaps_inds = overlapping(
+        y_pred, y_true, inds_inside)
 
     # assign bg labels first so that positive labels can clobber them
     if not clobber_positives:
-        labels = keras_rcnn.backend.where(keras.backend.less(max_overlaps, RPN_NEGATIVE_OVERLAP), zeros, labels)
+        labels = keras_rcnn.backend.where(
+            keras.backend.less(max_overlaps, RPN_NEGATIVE_OVERLAP), zeros,
+            labels)
 
     # fg label: for each gt, anchor with highest overlap
     indices = keras.backend.expand_dims(gt_argmax_overlaps_inds, axis=1)
 
-    updates = keras.backend.ones_like(gt_argmax_overlaps_inds, dtype=keras.backend.floatx())
+    updates = keras.backend.ones_like(gt_argmax_overlaps_inds,
+                                      dtype=keras.backend.floatx())
 
-    #TODO: generalize unique beyond 1D
-    unique_indices, unique_indices_indices = tensorflow.unique(keras.backend.reshape(indices, (-1,)), out_idx='int32')
+    # TODO: generalize unique beyond 1D
+    unique_indices, unique_indices_indices = tensorflow.unique(
+        keras.backend.reshape(indices, (-1,)), out_idx='int32')
     unique_updates = keras.backend.gather(updates, unique_indices)
     inverse_labels = keras.backend.gather(-1 * labels, unique_indices)
     unique_indices = keras.backend.expand_dims(unique_indices, 1)
-    labels = keras_rcnn.backend.scatter_add_tensor(labels, unique_indices, inverse_labels + unique_updates)
+    labels = keras_rcnn.backend.scatter_add_tensor(labels, unique_indices,
+                                                   inverse_labels + unique_updates)
 
     # fg label: above threshold IOU
-    labels = keras_rcnn.backend.where(keras.backend.greater_equal(max_overlaps, RPN_POSITIVE_OVERLAP), ones, labels)
+    labels = keras_rcnn.backend.where(
+        keras.backend.greater_equal(max_overlaps, RPN_POSITIVE_OVERLAP), ones,
+        labels)
 
     if clobber_positives:
         # assign bg labels last so that negative labels can clobber positives
-        labels = keras_rcnn.backend.where(keras.backend.less(max_overlaps, RPN_NEGATIVE_OVERLAP), zeros, labels)
+        labels = keras_rcnn.backend.where(
+            keras.backend.less(max_overlaps, RPN_NEGATIVE_OVERLAP), zeros,
+            labels)
 
     return argmax_overlaps_inds, balance(labels)
 
@@ -315,18 +343,23 @@ def unmap(data, count, inds_inside, fill=0):
         ret = keras.backend.ones((count,), dtype=keras.backend.floatx()) * fill
         inds_nd = keras.backend.expand_dims(inds_inside)
     else:
-        ret = keras.backend.ones((count,) + keras.backend.int_shape(data)[1:], dtype=keras.backend.floatx()) * fill
+        ret = keras.backend.ones((count,) + keras.backend.int_shape(data)[1:],
+                                 dtype=keras.backend.floatx()) * fill
         data = keras.backend.transpose(data)
         data = keras.backend.reshape(data, (-1,))
 
         inds_ii = keras.backend.tile(inds_inside, [4])
         inds_ii = keras.backend.expand_dims(inds_ii)
-        ones = keras.backend.expand_dims(keras.backend.ones_like(inds_inside), 1)
-        inds_coords = keras.backend.concatenate([ones * 0, ones, ones * 2, ones * 3], 0)
+        ones = keras.backend.expand_dims(keras.backend.ones_like(inds_inside),
+                                         1)
+        inds_coords = keras.backend.concatenate(
+            [ones * 0, ones, ones * 2, ones * 3], 0)
         inds_nd = keras.backend.concatenate([inds_ii, inds_coords], 1)
     inverse_ret = tensorflow.squeeze(tensorflow.gather_nd(-1 * ret, inds_nd))
-    ret = keras_rcnn.backend.scatter_add_tensor(ret, inds_nd, inverse_ret + data)
+    ret = keras_rcnn.backend.scatter_add_tensor(ret, inds_nd,
+                                                inverse_ret + data)
     return ret
+
 
 def _get_bbox_regression_labels(clss, bbox_target_data, num_classes):
     """Bounding-box regression targets (bbox_target_data) are stored in a
@@ -337,7 +370,8 @@ def _get_bbox_regression_labels(clss, bbox_target_data, num_classes):
         bbox_target (ndarray): N x 4K blob of regression targets
     """
     N = keras.backend.int_shape(clss)[0]
-    bbox_targets = keras.backend.zeros((N, 4 * num_classes), dtype=keras.backend.floatx())
+    bbox_targets = keras.backend.zeros((N, 4 * num_classes),
+                                       dtype=keras.backend.floatx())
     inds = keras.backend.reshape(keras_rcnn.backend.where(clss > 0), (-1,))
 
     cls = keras.backend.gather(clss, inds)
@@ -345,14 +379,16 @@ def _get_bbox_regression_labels(clss, bbox_target_data, num_classes):
     ii = keras.backend.expand_dims(inds)
     ii = keras.backend.tile(ii, [4, 1])
 
-    aa = keras.backend.expand_dims(keras.backend.concatenate([start, start + 1, start + 2, start + 3], 0))
+    aa = keras.backend.expand_dims(
+        keras.backend.concatenate([start, start + 1, start + 2, start + 3], 0))
     aa = keras.backend.cast(aa, dtype='int64')
     indices = keras.backend.concatenate([ii, aa], 1)
     updates = keras.backend.gather(bbox_target_data, inds)
     updates = keras.backend.transpose(updates)
     updates = keras.backend.reshape(updates, (-1,))
     # bbox_targets are 0
-    bbox_targets = keras_rcnn.backend.scatter_add_tensor(bbox_targets, indices, updates)
+    bbox_targets = keras_rcnn.backend.scatter_add_tensor(bbox_targets, indices,
+                                                         updates)
 
     return bbox_targets
 
@@ -373,9 +409,12 @@ def sample_rois(all_rois, gt_boxes, gt_labels, fg_rois_per_image, rois_per_image
     IPython.embed()
     def no_sample(indices):
         return indices
+
     def sample(indices, size):
-        elems = tensorflow.multinomial(tensorflow.log(tensorflow.ones((1, indices))), size)
-        return keras.backend.gather(indices, keras.backend.reshape(elems, (-1, )))
+        elems = tensorflow.multinomial(
+            tensorflow.log(tensorflow.ones((1, indices))), size)
+        return keras.backend.gather(indices,
+                                    keras.backend.reshape(elems, (-1,)))
 
     # Select foreground RoIs as those with >= FG_THRESH overlap
     fg_inds = keras_rcnn.backend.where(max_overlaps >= fg_thresh)[0]
@@ -386,7 +425,8 @@ def sample_rois(all_rois, gt_boxes, gt_labels, fg_rois_per_image, rois_per_image
     fg_inds = tensorflow.cond(keras.backend.shape(fg_inds)[0] > 0, lambda: no_sample(fg_inds), lambda: sample(fg_inds, fg_rois_per_this_image))
 
     # Select background RoIs as those within [BG_THRESH_LO, BG_THRESH_HI)
-    bg_inds = keras_rcnn.backend.where((max_overlaps < bg_thresh_hi) & (max_overlaps >= bg_thresh_lo))[0]
+    bg_inds = keras_rcnn.backend.where(
+        (max_overlaps < bg_thresh_hi) & (max_overlaps >= bg_thresh_lo))[0]
     # Compute number of background RoIs to take from this image (guarding against there being fewer than desired)
     rois_per_image = keras.backend.cast(rois_per_image, 'int32')
     bg_rois_per_this_image = rois_per_image - fg_rois_per_this_image
@@ -399,10 +439,12 @@ def sample_rois(all_rois, gt_boxes, gt_labels, fg_rois_per_image, rois_per_image
     # Select sampled values from various arrays:
     labels = keras.backend.gather(labels, keep_inds)
     # Clamp labels for the background RoIs to 0
-    update_indices = keras.backend.arange(fg_rois_per_this_image, keras.backend.shape(labels)[0])
+    update_indices = keras.backend.arange(fg_rois_per_this_image,
+                                          keras.backend.shape(labels)[0])
     inverse_labels = keras.backend.gather(labels, update_indices) * -1
     update_indices = keras.backend.reshape(update_indices, (-1, 1))
-    labels = keras_rcnn.backend.scatter_add_tensor(labels, update_indices, inverse_labels)
+    labels = keras_rcnn.backend.scatter_add_tensor(labels, update_indices,
+                                                   inverse_labels)
 
     rois = keras.backend.gather(all_rois, keep_inds)
 

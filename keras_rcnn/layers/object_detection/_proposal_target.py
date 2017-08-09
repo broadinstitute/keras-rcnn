@@ -3,8 +3,6 @@ import keras.engine
 
 import keras_rcnn.backend
 
-import tensorflow
-
 
 class ProposalTarget(keras.layers.Layer):
     """
@@ -39,11 +37,11 @@ class ProposalTarget(keras.layers.Layer):
         # (i.e., rpn.proposal_layer.ProposalLayer), or any other source
         # GT boxes (x1, y1, x2, y2)
         # and other times after box coordinates -- normalize to one format
-        all_rois,  gt_labels, gt_boxes = inputs
 
         # Include ground-truth boxes in the set of candidate rois
-        zeros = keras.backend.zeros((keras.backend.int_shape(gt_boxes)[0], 1), dtype=gt_boxes.dtype)
-        all_rois = keras_rcnn.backend.vstack((all_rois, gt_boxes))
+        proposals, bounding_boxes, labels = inputs
+
+        proposals = keras.backend.concatenate((proposals, bounding_boxes), 1)
 
         rois_per_image = self.batchsize / self.num_images
         fg_rois_per_image = keras.backend.round(self.fg_fraction * rois_per_image)
@@ -58,7 +56,4 @@ class ProposalTarget(keras.layers.Layer):
         return [(None, None, 4), (None, None, self.num_classes), (None, None, 4)]
 
     def compute_mask(self, inputs, mask=None):
-        # unfortunately this is required
-        return 3 * [None]
-
-
+        return [None, None, None]
