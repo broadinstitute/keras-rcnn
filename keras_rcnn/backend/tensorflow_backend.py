@@ -358,15 +358,19 @@ def _get_bbox_regression_labels(clss, bbox_target_data, num_classes):
 
 
 def sample_rois(all_rois, gt_boxes, gt_labels, fg_rois_per_image, rois_per_image, num_classes, fg_thresh, bg_thresh_hi, bg_thresh_lo):
-    """Generate a random sample of RoIs comprising foreground and background
-    examples.
+    """Generate a random sample of RoIs comprising foreground and background examples.
     """
-    # overlaps: (rois x gt_boxes)
-    overlaps = keras_rcnn.backend.overlap(all_rois[:, 1:5], gt_boxes)
-    gt_assignment = overlaps.argmax(axis=1)
-    max_overlaps = overlaps.max(axis=1)
-    labels = keras.backend.gather(gt_labels, gt_assignment)
+    all_rois = all_rois[0, :, :]
+    gt_boxes = gt_boxes[0, :, :]
+    gt_labels = gt_labels[0, :, :]
 
+    # overlaps: (rois x gt_boxes)
+    overlaps = keras_rcnn.backend.overlap(all_rois, gt_boxes)
+    gt_assignment = keras.backend.argmax(overlaps, axis=1)
+    max_overlaps = keras.backend.max(overlaps, axis=1)
+    labels = keras.backend.gather(gt_labels, gt_assignment)
+    import IPython
+    IPython.embed()
     def no_sample(indices):
         return indices
     def sample(indices, size):
@@ -376,17 +380,19 @@ def sample_rois(all_rois, gt_boxes, gt_labels, fg_rois_per_image, rois_per_image
     # Select foreground RoIs as those with >= FG_THRESH overlap
     fg_inds = keras_rcnn.backend.where(max_overlaps >= fg_thresh)[0]
     # Guard against the case when an image has fewer than fg_rois_per_image foreground RoIs
+    fg_rois_per_image = keras.backend.cast(fg_rois_per_image, 'int32')
     fg_rois_per_this_image = keras.backend.minimum(fg_rois_per_image, keras.backend.shape(fg_inds)[0])
     # Sample foreground regions without replacement
-    fg_inds = tensorflow.cond(keras.backend.shape(fg_inds)[0] > 0, no_sample(fg_inds), sample(fg_inds, fg_rois_per_this_image))
+    fg_inds = tensorflow.cond(keras.backend.shape(fg_inds)[0] > 0, lambda: no_sample(fg_inds), lambda: sample(fg_inds, fg_rois_per_this_image))
 
     # Select background RoIs as those within [BG_THRESH_LO, BG_THRESH_HI)
     bg_inds = keras_rcnn.backend.where((max_overlaps < bg_thresh_hi) & (max_overlaps >= bg_thresh_lo))[0]
     # Compute number of background RoIs to take from this image (guarding against there being fewer than desired)
+    rois_per_image = keras.backend.cast(rois_per_image, 'int32')
     bg_rois_per_this_image = rois_per_image - fg_rois_per_this_image
-    bg_rois_per_this_image = keras.backend.mininum(bg_rois_per_this_image, keras.backend.shape(bg_inds)[0])
+    bg_rois_per_this_image = keras.backend.minimum(bg_rois_per_this_image, keras.backend.shape(bg_inds)[0])
     # Sample background regions without replacement
-    bg_inds = tensorflow.cond(keras.backend.shape(bg_inds)[0] > 0, no_sample(bg_inds), sample(bg_inds, bg_rois_per_this_image))
+    bg_inds = tensorflow.cond(keras.backend.shape(bg_inds)[0] > 0, lambda: no_sample(bg_inds), lambda: sample(bg_inds, bg_rois_per_this_image))
 
     # The indices that we're selecting (both fg and bg)
     keep_inds = keras.backend.concatenate(fg_inds, bg_inds)
@@ -400,11 +406,10 @@ def sample_rois(all_rois, gt_boxes, gt_labels, fg_rois_per_image, rois_per_image
 
     rois = keras.backend.gather(all_rois, keep_inds)
 
-    #Compute bounding-box regression targets for an image.
-    targets = keras_rcnn.backend.bbox_transform(rois[:, 1:5], gt_boxes[gt_assignment[keep_inds], :])
-    bbox_target_data = keras.backend.hstack((keras.backend.expand_dims(labels), targets))
+    # Compute bounding-box regression targets for an image.
+    targets = keras_rcnn.backend.bbox_transform(rois, gt_boxes[gt_assignment[keep_inds], :])
 
-    bbox_targets = _get_bbox_regression_labels(bbox_target_data, num_classes)
+    bbox_targets = _get_bbox_regression_labels(labels, targets, num_classes)
 
-    return labels, rois, bbox_targets
+    return rois, labels, bbox_targets
 

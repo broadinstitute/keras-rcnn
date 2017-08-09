@@ -210,12 +210,28 @@ def test_get_bbox_regression_labels():
     bbox_targets = keras.backend.eval(bbox_targets)
 
     assert bbox_targets.shape == (10, 4 * num_classes)
-'''
-def test_sample_rois():
 
-    fg_rois_per_image = 0.5
-    rois_per_image = 300
+
+def test_sample_rois():
+    N = 91
+    gt_boxes = numpy.zeros((1, N, 4))
+    gt_boxes = keras.backend.variable(gt_boxes)
     num_classes = 3
+    gt_labels = numpy.zeros((1, N, num_classes))
+
     fg_thresh = 0.7
-    labels, rois, bbox_targets = keras_rcnn.backend.sample_rois(all_rois, gt_boxes, gt_labels, fg_rois_per_image, rois_per_image, num_classes, fg_thresh, bg_thresh_hi, bg_thresh_lo)
-'''
+    fg_fraction = 0.5
+    batchsize = 256
+    num_images = 1
+    bg_thresh_lo = 0.1
+    bg_thresh_hi = 0.5
+    N_proposals = 200
+    all_rois = keras.backend.zeros((1, N_proposals, 4))
+
+
+    rois_per_image = batchsize / num_images
+    fg_rois_per_image = keras.backend.round(fg_fraction * rois_per_image)
+    rois, labels, bbox_targets = keras_rcnn.backend.sample_rois(all_rois, gt_boxes, gt_labels, fg_rois_per_image, rois_per_image, num_classes, fg_thresh, bg_thresh_hi, bg_thresh_lo)
+    assert keras.backend.eval(labels).shape == (N_proposals,)
+    assert keras.backend.eval(rois).shape == (N_proposals, 4)
+    assert keras.backend.eval(bbox_targets) == (N_proposals, 4)
