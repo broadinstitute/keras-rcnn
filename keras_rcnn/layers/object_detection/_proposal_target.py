@@ -22,11 +22,13 @@ class ProposalTarget(keras.layers.Layer):
     [(None, None, 4), (None, None, classes), (None, None, 4)]
     """
 
-    def __init__(self, fg_fraction=0.5, batchsize=256, num_images=1, num_classes=1, **kwargs):
+    def __init__(self, fg_fraction=0.5, fg_thresh=0.7, bg_thresh_hi=0.5, bg_thresh_lo=0.1, batchsize=256, num_images=2, **kwargs):
         self.fg_fraction = fg_fraction
+        self.fg_thresh = fg_thresh
+        self.bg_thresh_hi = bg_thresh_hi
+        self.bg_thresh_lo = bg_thresh_lo
         self.batchsize = batchsize
         self.num_images = num_images
-        self.num_classes = num_classes
         super(ProposalTarget, self).__init__(**kwargs)
 
     def build(self, input_shape):
@@ -37,19 +39,18 @@ class ProposalTarget(keras.layers.Layer):
         # (i.e., rpn.proposal_layer.ProposalLayer), or any other source
         # GT boxes (x1, y1, x2, y2)
         # and other times after box coordinates -- normalize to one format
-
+        # labels (class1, class2, ... , num_classes)
         # Include ground-truth boxes in the set of candidate rois
         proposals, bounding_boxes, labels = inputs
 
-        proposals = keras.backend.concatenate((proposals, bounding_boxes), axis=0)
+        proposals = keras.backend.concatenate((proposals, bounding_boxes), axis=1)
 
         rois_per_image = self.batchsize / self.num_images
         fg_rois_per_image = keras.backend.round(self.fg_fraction * rois_per_image)
 
         # Sample rois with classification labels and bounding box regression
         # targets
-        gt = keras.backend.concatenate([bounding_boxes, labels], axis=1)
-        rois, labels, bbox_targets = keras_rcnn.backend.sample_rois(proposals, gt, fg_rois_per_image, rois_per_image, self.num_classes)
+        rois, labels, bbox_targets = keras_rcnn.backend.sample_rois(proposals, bounding_boxes, labels, fg_rois_per_image, rois_per_image, self.fg_thresh, self.bg_thresh_hi, self.bg_thresh_lo)
 
         return [rois, labels, bbox_targets]
 

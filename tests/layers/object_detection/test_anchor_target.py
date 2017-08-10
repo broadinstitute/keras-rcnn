@@ -59,14 +59,12 @@ class TestAnchorTarget:
 
         deltas = keras.layers.Conv2D(9 * 4, (1, 1))(y)
         scores = keras.layers.Conv2D(9 * 2, (1, 1), activation="sigmoid")(y)
-        import IPython
-        IPython.embed()
 
         labels, bbox_reg_targets = keras_rcnn.layers.AnchorTarget()([scores, bounding_boxes, image])
 
         classification = keras_rcnn.layers.ClassificationLoss(9)([scores, labels])
 
-        regression = keras_rcnn.layers.RegressionLoss(9)([bbox_reg_targets, deltas, labels])
+        regression = keras_rcnn.layers.RegressionLoss(9)([deltas, bbox_reg_targets, labels])
 
         model = keras.models.Model([image, bounding_boxes], [classification, regression])
 

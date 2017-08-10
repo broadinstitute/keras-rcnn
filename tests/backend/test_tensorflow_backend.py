@@ -204,21 +204,23 @@ def test_unmap():
 
 def test_get_bbox_regression_labels():
     N = 10
-    bbox_target_data = keras.backend.zeros((N, 5))
+    bbox_target_data = keras.backend.zeros((N, 4))
     num_classes = 3
-    bbox_targets = keras_rcnn.backend.tensorflow_backend._get_bbox_regression_labels(bbox_target_data, num_classes)
+    labels = numpy.reshape([[0, 1, 0], [1, 0, 0], [1, 0, 0], [0, 0, 1], [0, 1, 0]], (1, -1, 3))
+    labels = keras.backend.variable(labels)
+    bbox_targets = keras_rcnn.backend.tensorflow_backend.get_bbox_regression_labels(labels, bbox_target_data)
     bbox_targets = keras.backend.eval(bbox_targets)
 
     assert bbox_targets.shape == (N, 4 * num_classes)
+
 
 def test_sample_rois():
     N = 5
     gt_boxes = numpy.zeros((1, N, 4))
     gt_boxes = keras.backend.variable(gt_boxes)
     num_classes = 3
-    gt_labels = numpy.reshape([1, 0, 0, 2, 1], (1, -1, 1))
+    gt_labels = numpy.reshape([[0, 1, 0], [1, 0, 0], [1, 0, 0], [0, 0, 1], [0, 1, 0]], (1, -1, 3))
     gt_labels = keras.backend.variable(gt_labels)
-    gt = keras.backend.concatenate([gt_boxes, gt_labels], axis=-1)
 
     fg_thresh = 0.7
     fg_fraction = 0.5
@@ -229,10 +231,9 @@ def test_sample_rois():
     N_proposals = 200
     all_rois = keras.backend.zeros((1, N_proposals, 4))
 
-
     rois_per_image = batchsize // num_images
     fg_rois_per_image = int(fg_fraction * rois_per_image)
-    rois, labels, bbox_targets = keras_rcnn.backend.sample_rois(all_rois, gt, fg_rois_per_image, rois_per_image, num_classes, fg_thresh, bg_thresh_hi, bg_thresh_lo)
-    assert keras.backend.eval(labels).shape == (N_proposals,)
+    rois, labels, bbox_targets = keras_rcnn.backend.sample_rois(all_rois, gt_boxes, gt_labels, fg_rois_per_image, rois_per_image, fg_thresh, bg_thresh_hi, bg_thresh_lo)
+    assert keras.backend.eval(labels).shape == (N_proposals, num_classes)
     assert keras.backend.eval(rois).shape == (N_proposals, 4)
     assert keras.backend.eval(bbox_targets).shape == (N_proposals, 4*num_classes)
