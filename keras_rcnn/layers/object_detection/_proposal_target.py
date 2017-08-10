@@ -41,14 +41,15 @@ class ProposalTarget(keras.layers.Layer):
         # Include ground-truth boxes in the set of candidate rois
         proposals, bounding_boxes, labels = inputs
 
-        proposals = keras.backend.concatenate((proposals, bounding_boxes), 1)
+        proposals = keras.backend.concatenate((proposals, bounding_boxes), axis=0)
 
         rois_per_image = self.batchsize / self.num_images
         fg_rois_per_image = keras.backend.round(self.fg_fraction * rois_per_image)
 
         # Sample rois with classification labels and bounding box regression
         # targets
-        rois, labels, bbox_targets = keras_rcnn.backend.sample_rois(all_rois, gt_boxes, gt_labels, fg_rois_per_image, rois_per_image, self.num_classes)
+        gt = keras.backend.concatenate([bounding_boxes, labels], axis=1)
+        rois, labels, bbox_targets = keras_rcnn.backend.sample_rois(proposals, gt, fg_rois_per_image, rois_per_image, self.num_classes)
 
         return [rois, labels, bbox_targets]
 

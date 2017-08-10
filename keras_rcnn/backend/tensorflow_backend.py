@@ -361,18 +361,19 @@ def unmap(data, count, inds_inside, fill=0):
     return ret
 
 
-def _get_bbox_regression_labels(clss, bbox_target_data, num_classes):
+def _get_bbox_regression_labels(bbox_target_data, num_classes):
     """Bounding-box regression targets (bbox_target_data) are stored in a
-    form N x (tx, ty, tw, th) and class labels (clss) are in NxK
+    form N x (class, tx, ty, tw, th)
     This function expands those targets into the 4-of-4*K representation used
     by the network (i.e. only one class has non-zero targets).
     Returns:
         bbox_target (ndarray): N x 4K blob of regression targets
     """
-    N = keras.backend.int_shape(clss)[0]
-    bbox_targets = keras.backend.zeros((N, 4 * num_classes),
-                                       dtype=keras.backend.floatx())
+    clss = bbox_target_data[:, 0]
+    N = keras.backend.shape(clss)[0]
+    bbox_targets = tensorflow.zeros((N, 4 * num_classes), dtype=keras.backend.floatx())
     inds = keras.backend.reshape(keras_rcnn.backend.where(clss > 0), (-1,))
+
 
     cls = keras.backend.gather(clss, inds)
     start = 4 * cls
@@ -383,7 +384,7 @@ def _get_bbox_regression_labels(clss, bbox_target_data, num_classes):
         keras.backend.concatenate([start, start + 1, start + 2, start + 3], 0))
     aa = keras.backend.cast(aa, dtype='int64')
     indices = keras.backend.concatenate([ii, aa], 1)
-    updates = keras.backend.gather(bbox_target_data, inds)
+    updates = keras.backend.gather(bbox_target_data[:, 1:], inds)
     updates = keras.backend.transpose(updates)
     updates = keras.backend.reshape(updates, (-1,))
     # bbox_targets are 0
@@ -393,31 +394,29 @@ def _get_bbox_regression_labels(clss, bbox_target_data, num_classes):
     return bbox_targets
 
 
-def sample_rois(all_rois, gt_boxes, gt_labels, fg_rois_per_image, rois_per_image, num_classes, fg_thresh, bg_thresh_hi, bg_thresh_lo):
+def sample_rois(all_rois, gt, fg_rois_per_image, rois_per_image, num_classes, fg_thresh, bg_thresh_hi, bg_thresh_lo):
     """Generate a random sample of RoIs comprising foreground and background examples.
+    gt is (1, N, 5) with 4 coordinates and 1 class label
     """
     all_rois = all_rois[0, :, :]
-    gt_boxes = gt_boxes[0, :, :]
-    gt_labels = gt_labels[0, :, :]
+    gt_boxes = gt[0, :, 0:4]
+    gt_labels = gt[0, :, 4:5]
 
     # overlaps: (rois x gt_boxes)
     overlaps = keras_rcnn.backend.overlap(all_rois, gt_boxes)
     gt_assignment = keras.backend.argmax(overlaps, axis=1)
     max_overlaps = keras.backend.max(overlaps, axis=1)
     labels = keras.backend.gather(gt_labels, gt_assignment)
-    import IPython
-    IPython.embed()
+    labels = keras.backend.reshape(labels, (-1, ))
+
     def no_sample(indices):
-        return indices
+        return keras.backend.reshape(indices, (-1,))
 
     def sample(indices, size):
-        elems = tensorflow.multinomial(
-            tensorflow.log(tensorflow.ones((1, indices))), size)
-        return keras.backend.gather(indices,
-                                    keras.backend.reshape(elems, (-1,)))
+        return tensorflow.random_shuffle(keras.backend.reshape(indices, (-1,)))[:size]
 
     # Select foreground RoIs as those with >= FG_THRESH overlap
-    fg_inds = keras_rcnn.backend.where(max_overlaps >= fg_thresh)[0]
+    fg_inds = keras_rcnn.backend.where(max_overlaps >= fg_thresh)
     # Guard against the case when an image has fewer than fg_rois_per_image foreground RoIs
     fg_rois_per_image = keras.backend.cast(fg_rois_per_image, 'int32')
     fg_rois_per_this_image = keras.backend.minimum(fg_rois_per_image, keras.backend.shape(fg_inds)[0])
@@ -426,7 +425,7 @@ def sample_rois(all_rois, gt_boxes, gt_labels, fg_rois_per_image, rois_per_image
 
     # Select background RoIs as those within [BG_THRESH_LO, BG_THRESH_HI)
     bg_inds = keras_rcnn.backend.where(
-        (max_overlaps < bg_thresh_hi) & (max_overlaps >= bg_thresh_lo))[0]
+        (max_overlaps < bg_thresh_hi) & (max_overlaps >= bg_thresh_lo))
     # Compute number of background RoIs to take from this image (guarding against there being fewer than desired)
     rois_per_image = keras.backend.cast(rois_per_image, 'int32')
     bg_rois_per_this_image = rois_per_image - fg_rois_per_this_image
@@ -435,7 +434,7 @@ def sample_rois(all_rois, gt_boxes, gt_labels, fg_rois_per_image, rois_per_image
     bg_inds = tensorflow.cond(keras.backend.shape(bg_inds)[0] > 0, lambda: no_sample(bg_inds), lambda: sample(bg_inds, bg_rois_per_this_image))
 
     # The indices that we're selecting (both fg and bg)
-    keep_inds = keras.backend.concatenate(fg_inds, bg_inds)
+    keep_inds = keras.backend.concatenate([fg_inds, bg_inds])
     # Select sampled values from various arrays:
     labels = keras.backend.gather(labels, keep_inds)
     # Clamp labels for the background RoIs to 0
@@ -449,9 +448,10 @@ def sample_rois(all_rois, gt_boxes, gt_labels, fg_rois_per_image, rois_per_image
     rois = keras.backend.gather(all_rois, keep_inds)
 
     # Compute bounding-box regression targets for an image.
-    targets = keras_rcnn.backend.bbox_transform(rois, gt_boxes[gt_assignment[keep_inds], :])
-
-    bbox_targets = _get_bbox_regression_labels(labels, targets, num_classes)
+    targets = keras_rcnn.backend.bbox_transform(rois, keras.backend.gather(gt_boxes, keras.backend.gather(gt_assignment, keep_inds)))
+    labels_reshaped = keras.backend.cast(keras.backend.reshape(labels, (-1, 1)), dtype=keras.backend.floatx())
+    bbox_target_data = keras_rcnn.backend.hstack((labels_reshaped, targets))
+    bbox_targets = _get_bbox_regression_labels(bbox_target_data, num_classes)
 
     return rois, labels, bbox_targets
 

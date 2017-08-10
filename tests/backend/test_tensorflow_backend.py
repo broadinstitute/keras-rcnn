@@ -203,20 +203,22 @@ def test_unmap():
 
 
 def test_get_bbox_regression_labels():
-    clss = keras.backend.variable(numpy.array([0, 1, 2, 0, 2, 0, 0, 1, 2, 1]))
-    bbox_target_data = keras.backend.zeros((10, 4))
+    N = 10
+    bbox_target_data = keras.backend.zeros((N, 5))
     num_classes = 3
-    bbox_targets = keras_rcnn.backend.tensorflow_backend._get_bbox_regression_labels(clss, bbox_target_data, num_classes)
+    bbox_targets = keras_rcnn.backend.tensorflow_backend._get_bbox_regression_labels(bbox_target_data, num_classes)
     bbox_targets = keras.backend.eval(bbox_targets)
 
-    assert bbox_targets.shape == (10, 4 * num_classes)
+    assert bbox_targets.shape == (N, 4 * num_classes)
 
 def test_sample_rois():
-    N = 91
+    N = 5
     gt_boxes = numpy.zeros((1, N, 4))
     gt_boxes = keras.backend.variable(gt_boxes)
     num_classes = 3
-    gt_labels = numpy.zeros((1, N, num_classes))
+    gt_labels = numpy.reshape([1, 0, 0, 2, 1], (1, -1, 1))
+    gt_labels = keras.backend.variable(gt_labels)
+    gt = keras.backend.concatenate([gt_boxes, gt_labels], axis=-1)
 
     fg_thresh = 0.7
     fg_fraction = 0.5
@@ -228,9 +230,9 @@ def test_sample_rois():
     all_rois = keras.backend.zeros((1, N_proposals, 4))
 
 
-    rois_per_image = batchsize / num_images
-    fg_rois_per_image = keras.backend.round(fg_fraction * rois_per_image)
-    rois, labels, bbox_targets = keras_rcnn.backend.sample_rois(all_rois, gt_boxes, gt_labels, fg_rois_per_image, rois_per_image, num_classes, fg_thresh, bg_thresh_hi, bg_thresh_lo)
+    rois_per_image = batchsize // num_images
+    fg_rois_per_image = int(fg_fraction * rois_per_image)
+    rois, labels, bbox_targets = keras_rcnn.backend.sample_rois(all_rois, gt, fg_rois_per_image, rois_per_image, num_classes, fg_thresh, bg_thresh_hi, bg_thresh_lo)
     assert keras.backend.eval(labels).shape == (N_proposals,)
     assert keras.backend.eval(rois).shape == (N_proposals, 4)
-    assert keras.backend.eval(bbox_targets) == (N_proposals, 4)
+    assert keras.backend.eval(bbox_targets).shape == (N_proposals, 4*num_classes)
