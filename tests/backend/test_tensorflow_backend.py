@@ -7,6 +7,12 @@ import keras_rcnn.backend
 import keras_rcnn.layers.object_detection._object_proposal
 
 
+def test_shuffle():
+    x = keras.backend.var(numpy.random.random((10,)))
+
+    keras_rcnn.backend.shuffle(x)
+
+
 def test_label():
     stride = 16
     feat_h, feat_w = (14, 14)
