@@ -434,7 +434,6 @@ def sample_rois(all_rois, gt_boxes, gt_labels, fg_rois_per_image, rois_per_image
     # Sample background regions without replacement
     bg_inds = tensorflow.cond(keras.backend.shape(bg_inds)[0] > 0, lambda: no_sample(bg_inds), lambda: sample(bg_inds, bg_rois_per_this_image))
 
-
     # The indices that we're selecting (both fg and bg)
     keep_inds = keras.backend.concatenate([fg_inds, bg_inds])
     # Select sampled values from various arrays:
@@ -444,11 +443,14 @@ def sample_rois(all_rois, gt_boxes, gt_labels, fg_rois_per_image, rois_per_image
     update_indices_0 = keras.backend.reshape(update_indices, (-1, 1))
     update_indices_1 = keras_rcnn.backend.where(keras.backend.equal(keras.backend.gather(labels, update_indices), 1))[:, 1]
     update_indices_1 = keras.backend.reshape(keras.backend.cast(update_indices_1, 'int32'), (-1, 1))
+    # By first removing the label
     update_indices = keras.backend.concatenate([update_indices_0, update_indices_1], axis=1)
     inverse_labels = tensorflow.gather_nd(labels, update_indices) * -1
     labels = keras_rcnn.backend.scatter_add_tensor(labels, update_indices,
                                                    inverse_labels)
+    # And then making the label = background
     update_indices = keras.backend.concatenate([update_indices_0, keras.backend.zeros_like(update_indices_0)], axis=1)
+    inverse_labels = tensorflow.gather_nd(labels, update_indices) * -1
     labels = keras_rcnn.backend.scatter_add_tensor(labels, update_indices,
                                                    inverse_labels + keras.backend.ones_like(inverse_labels))
 
