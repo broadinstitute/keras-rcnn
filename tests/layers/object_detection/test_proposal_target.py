@@ -18,5 +18,6 @@ class TestProposalTarget:
         labels = numpy.random.choice(range(0, 2), (1, 10))
         labels = keras.utils.to_categorical(labels)
         labels = keras.backend.variable(labels)
+        labels = keras.backend.expand_dims(labels, 0)
 
         proposal_target.call([proposals, bounding_boxes, labels])

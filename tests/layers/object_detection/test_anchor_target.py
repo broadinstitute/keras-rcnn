@@ -9,19 +9,17 @@ import keras_rcnn.layers
 class TestAnchorTarget:
     def test_call(self):
         gt_boxes = keras.backend.variable(numpy.random.random((1, 10000, 4)))
-        im_info = keras.backend.variable([[224, 224, 1]])
+        image = keras.layers.Input((224, 224, 3))
         scores = keras.backend.variable(numpy.random.random((1, 14, 14, 9 * 2)))
 
         proposal_target = keras_rcnn.layers.AnchorTarget()
 
-        proposal_target.call([scores, gt_boxes, im_info])
+        proposal_target.call([scores, gt_boxes, image])
 
     def test_use(self):
         image = keras.layers.Input((224, 224, 3))
 
         bounding_boxes = keras.layers.Input((None, 4), name="bounding_boxes")
-
-        metadata = keras.layers.Input((3,), name="metadata")
 
         options = {
             "activation": "relu",
@@ -64,9 +62,9 @@ class TestAnchorTarget:
 
         labels, bbox_reg_targets = keras_rcnn.layers.AnchorTarget()([scores, bounding_boxes, image])
 
-        classification = keras_rcnn.layers.ClassificationLoss(9)([labels, scores])
+        classification = keras_rcnn.layers.ClassificationLoss(9)([scores, labels])
 
-        regression = keras_rcnn.layers.RegressionLoss(9)([bbox_reg_targets, deltas, labels])
+        regression = keras_rcnn.layers.RegressionLoss(9)([deltas, bbox_reg_targets, labels])
 
         model = keras.models.Model([image, bounding_boxes], [classification, regression])
 
@@ -74,6 +72,5 @@ class TestAnchorTarget:
 
         y_true_image = numpy.random.random((1, 224, 224, 3))
         y_true_bounding_boxes = numpy.random.random((1, 10, 4))
-        y_true_metadata = numpy.asarray([[14, 14, 1]])
 
         model.fit([y_true_image, y_true_bounding_boxes], y=None)
