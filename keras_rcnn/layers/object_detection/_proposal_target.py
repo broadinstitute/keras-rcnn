@@ -58,7 +58,7 @@ class ProposalTarget(keras.layers.Layer):
         return [rois, labels, bbox_targets]
 
     def compute_output_shape(self, input_shape):
-        return [(None, None, 4), (None, None, self.num_classes), (None, None, 4)]
+        return [(None, 4), (None, self.num_classes), (None, 4)]
 
     def compute_mask(self, inputs, mask=None):
         return [None, None, None]
