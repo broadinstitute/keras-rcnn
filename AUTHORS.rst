@@ -6,7 +6,7 @@ Hans Gaiser <j.c.gaiser@delftrobotics.com> @hgaiser
 
 Yann Henon <yannhenon@gmail.com> @yhenon
 
-Jane Hung <jyhung@mit.edu>
+Jane Hung <jyenhung@gmail.com> @jhung0
 
 Jihong Ju <daniel.jihong.ju@gmail.com> @jujihong
 
