@@ -6,6 +6,15 @@ RPN_FG_FRACTION = 0.5
 RPN_BATCHSIZE = 256
 
 
+def shuffle(x):
+    """
+    Modify a sequence by shuffling its contents. This function only shuffles
+    the array along the first axis of a multi-dimensional array. The order of
+    sub-arrays is changed but their contents remains the same.
+    """
+    return tensorflow.random_shuffle(x)
+
+
 def gather_nd(params, indices):
     return tensorflow.gather_nd(params, indices)
 
@@ -260,8 +269,7 @@ def subsample_negative_labels(labels):
     size = num_bg_inds - num_bg
 
     def more_negative():
-        # TODO: try to replace tensorflow
-        indices = tensorflow.random_shuffle(
+        indices = keras_rcnn.backend.shuffle(
             keras.backend.reshape(bg_inds, (-1,)))[:size]
 
         updates = tensorflow.ones((size,)) * -1
