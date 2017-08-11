@@ -28,6 +28,7 @@ class ProposalTarget(keras.layers.Layer):
         self.bg_thresh_hi = bg_thresh_hi
         self.bg_thresh_lo = bg_thresh_lo
         self.batchsize = batchsize
+        self.num_classes = None
         self.num_images = num_images
         super(ProposalTarget, self).__init__(**kwargs)
 
@@ -42,6 +43,8 @@ class ProposalTarget(keras.layers.Layer):
         # labels (class1, class2, ... , num_classes)
         # Include ground-truth boxes in the set of candidate rois
         proposals, bounding_boxes, labels = inputs
+
+        self.num_classes = keras.backend.int_shape(labels)[-1]
 
         proposals = keras.backend.concatenate((proposals, bounding_boxes), axis=1)
 
