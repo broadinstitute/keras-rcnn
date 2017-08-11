@@ -8,7 +8,7 @@ import keras_rcnn.layers.object_detection._object_proposal
 
 
 def test_shuffle():
-    x = keras.backend.var(numpy.random.random((10,)))
+    x = keras.backend.variable(numpy.random.random((10,)))
 
     keras_rcnn.backend.shuffle(x)
 
