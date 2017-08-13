@@ -54,6 +54,21 @@ def test_label():
 
     assert numpy.min(result2) >= -1
 
+    gt_boxes = keras.backend.variable(224 * numpy.random.random((55, 4)))
+    gt_boxes = tensorflow.convert_to_tensor(gt_boxes, dtype=tensorflow.float32)
+    argmax_overlaps_inds, bbox_labels = keras_rcnn.backend.label(gt_boxes, all_inside_bbox, inds_inside, clobber_positives=False)
+    result1 = keras.backend.eval(argmax_overlaps_inds)
+    result2 = keras.backend.eval(bbox_labels)
+
+    assert result1.shape == (84,)
+
+    assert result2.shape == (84,)
+
+    assert numpy.max(result2) <= 1
+
+    assert numpy.min(result2) >= -1
+
+
 
 def test_non_max_suppression():
     boxes = numpy.zeros((1764, 4))

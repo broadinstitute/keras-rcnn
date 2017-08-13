@@ -315,19 +315,15 @@ def label(y_true, y_pred, inds_inside, RPN_NEGATIVE_OVERLAP=0.3,
             labels)
 
     # fg label: for each gt, anchor with highest overlap
-    indices = keras.backend.expand_dims(gt_argmax_overlaps_inds, axis=1)
-
-    updates = keras.backend.ones_like(gt_argmax_overlaps_inds,
-                                      dtype=keras.backend.floatx())
 
     # TODO: generalize unique beyond 1D
     unique_indices, unique_indices_indices = tensorflow.unique(
-        keras.backend.reshape(indices, (-1,)), out_idx='int32')
-    unique_updates = keras.backend.gather(updates, unique_indices)
+        gt_argmax_overlaps_inds, out_idx='int32')
     inverse_labels = keras.backend.gather(-1 * labels, unique_indices)
     unique_indices = keras.backend.expand_dims(unique_indices, 1)
+    updates = keras.backend.ones_like(keras.backend.reshape(unique_indices, (-1,)), dtype=keras.backend.floatx())
     labels = keras_rcnn.backend.scatter_add_tensor(labels, unique_indices,
-                                                   inverse_labels + unique_updates)
+                                                   inverse_labels + updates)
 
     # fg label: above threshold IOU
     labels = keras_rcnn.backend.where(
