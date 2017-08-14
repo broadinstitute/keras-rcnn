@@ -404,9 +404,6 @@ def sample_rois(all_rois, gt_boxes, gt_labels, fg_rois_per_image, rois_per_image
     gt_boxes is (1, N, 4) with 4 coordinates and 1 class label
     gt_labels is in one hot form
     """
-    all_rois = all_rois[0, :, :]
-    gt_boxes = gt_boxes[0, :, :]
-    gt_labels = gt_labels[0, :, :]
 
     # overlaps: (rois x gt_boxes)
     overlaps = keras_rcnn.backend.overlap(all_rois, gt_boxes)

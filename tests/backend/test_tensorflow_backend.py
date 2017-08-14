@@ -237,10 +237,10 @@ def test_get_bbox_regression_labels():
 
 def test_sample_rois():
     N = 5
-    gt_boxes = numpy.zeros((1, N, 4))
+    gt_boxes = numpy.zeros((N, 4))
     gt_boxes = keras.backend.variable(gt_boxes)
     num_classes = 3
-    gt_labels = numpy.reshape([[0, 1, 0], [1, 0, 0], [1, 0, 0], [0, 0, 1], [0, 1, 0]], (1, -1, 3))
+    gt_labels = numpy.reshape([[0, 1, 0], [1, 0, 0], [1, 0, 0], [0, 0, 1], [0, 1, 0]], (-1, 3))
     gt_labels = keras.backend.variable(gt_labels)
 
     fg_thresh = 0.7
@@ -250,7 +250,7 @@ def test_sample_rois():
     bg_thresh_lo = 0.1
     bg_thresh_hi = 0.5
     N_proposals = 200
-    all_rois = keras.backend.zeros((1, N_proposals, 4))
+    all_rois = keras.backend.zeros((N_proposals, 4))
 
     rois_per_image = batchsize // num_images
     fg_rois_per_image = int(fg_fraction * rois_per_image)
