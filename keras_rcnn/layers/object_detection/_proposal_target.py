@@ -43,7 +43,6 @@ class ProposalTarget(keras.layers.Layer):
         # labels (class1, class2, ... , num_classes)
         # Include ground-truth boxes in the set of candidate rois
         proposals, bounding_boxes, labels = inputs
-
         self.num_classes = keras.backend.int_shape(labels)[-1]
 
         proposals = keras.backend.concatenate((proposals, bounding_boxes), axis=1)
@@ -53,12 +52,17 @@ class ProposalTarget(keras.layers.Layer):
 
         # Sample rois with classification labels and bounding box regression
         # targets
+        # TODO: Fix usage of batch index
+        batch_index = 0
+        proposals = proposals[batch_index, :, :]
+        bounding_boxes = bounding_boxes[batch_index, :, :]
+        labels = labels[batch_index, :, :]
         rois, labels, bbox_targets = keras_rcnn.backend.sample_rois(proposals, bounding_boxes, labels, fg_rois_per_image, rois_per_image, self.fg_thresh, self.bg_thresh_hi, self.bg_thresh_lo)
-
-        return [rois, labels, bbox_targets]
+        self.proposals = keras.backend.shape(rois)[0]
+        return [keras.backend.expand_dims(rois, axis=0), keras.backend.expand_dims(labels, axis=0), keras.backend.expand_dims(bbox_targets, axis=0)]
 
     def compute_output_shape(self, input_shape):
-        return [(None, 4), (None, self.num_classes), (None, 4)]
+        return [(1, self.proposals, 4), (1, self.proposals, self.num_classes), (1, self.proposals, 4)]
 
     def compute_mask(self, inputs, mask=None):
         return [None, None, None]
