@@ -12,10 +12,8 @@ class RegionOfInterest(keras.engine.topology.Layer):
     :return: slices: 5D Tensor (number of regions, slice_height,
     slice_width, channels)
     """
-    def __init__(self, proposals=32, shape=(7, 7), stride=1, **kwargs):
+    def __init__(self, shape=(7, 7), stride=1, **kwargs):
         self.channels = None
-
-        self.proposals = proposals
 
         self.shape = shape
 
@@ -68,4 +66,4 @@ class RegionOfInterest(keras.engine.topology.Layer):
         return keras.backend.expand_dims(slices, axis=0)
 
     def compute_output_shape(self, input_shape):
-        return (None, self.proposals, self.shape[0], self.shape[1], self.channels)
+        return (None, input_shape[1][1], self.shape[0], self.shape[1], self.channels)

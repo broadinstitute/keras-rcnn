@@ -43,7 +43,6 @@ class ProposalTarget(keras.layers.Layer):
         # labels (class1, class2, ... , num_classes)
         # Include ground-truth boxes in the set of candidate rois
         proposals, bounding_boxes, labels = inputs
-        self.num_classes = keras.backend.int_shape(labels)[-1]
 
         proposals = keras.backend.concatenate((proposals, bounding_boxes), axis=1)
 
@@ -62,7 +61,8 @@ class ProposalTarget(keras.layers.Layer):
         return [keras.backend.expand_dims(rois, axis=0), keras.backend.expand_dims(labels, axis=0), keras.backend.expand_dims(bbox_targets, axis=0)]
 
     def compute_output_shape(self, input_shape):
-        return [(1, self.proposals, 4), (1, self.proposals, self.num_classes), (1, self.proposals, 4)]
+        num_classes = input_shape[2][2]
+        return [(1, None, 4), (1, None, self.num_classes), (1, None, 4)]
 
     def compute_mask(self, inputs, mask=None):
         return [None, None, None]
