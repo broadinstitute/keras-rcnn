@@ -62,7 +62,7 @@ class ProposalTarget(keras.layers.Layer):
 
     def compute_output_shape(self, input_shape):
         num_classes = input_shape[2][2]
-        return [(1, None, 4), (1, None, self.num_classes), (1, None, 4)]
+        return [(1, None, 4), (1, None, num_classes), (1, None, 4)]
 
     def compute_mask(self, inputs, mask=None):
         return [None, None, None]
