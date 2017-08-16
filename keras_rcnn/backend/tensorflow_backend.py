@@ -120,6 +120,7 @@ def bbox_transform_inv(shifted, boxes):
 
         pred_ctr_x = dx * a[:, keras_rcnn.backend.newaxis] + ctr_x[:,
                                                              keras_rcnn.backend.newaxis]
+
         pred_ctr_y = dy * b[:, keras_rcnn.backend.newaxis] + ctr_y[:,
                                                              keras_rcnn.backend.newaxis]
 
