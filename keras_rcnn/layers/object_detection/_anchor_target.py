@@ -33,18 +33,29 @@ class AnchorTarget(keras.layers.Layer):
 
     Output shape
 
-        (samples, ), (samples, 4)
+        (1, None, 4), (1, None), (1, None, 4), (1, None, 4), (1, None, 4)
     """
-
-    def __init__(self, allowed_border=0, clobber_positives=False,
-                 negative_overlap=0.3, positive_overlap=0.7, stride=16,
-                 **kwargs):
+    def __init__(
+            self,
+            allowed_border=0,
+            clobber_positives=False,
+            negative_overlap=0.3,
+            positive_overlap=0.7,
+            positive_weight=-0.1,
+            proposed_inside_weights=None,
+            stride=16,
+            **kwargs
+    ):
         self.allowed_border = allowed_border
 
         self.clobber_positives = clobber_positives
 
         self.negative_overlap = negative_overlap
         self.positive_overlap = positive_overlap
+
+        self.proposed_inside_weights = proposed_inside_weights
+
+        self.positive_weight = positive_weight
 
         self.stride = stride
 
@@ -54,57 +65,62 @@ class AnchorTarget(keras.layers.Layer):
         super(AnchorTarget, self).build(input_shape)
 
     def call(self, inputs, **kwargs):
-        deltas, gt_boxes, metadata = inputs
+        deltas, target, metadata = inputs
 
         metadata = metadata[0, :]  # keras.backend.int_shape(image)[1:]
 
-        gt_boxes = gt_boxes[0]
+        target = target[0]
 
         # TODO: Fix usage of batch index
         rr, cc, total_anchors = keras.backend.int_shape(deltas)[1:]
+
         total_anchors = rr * cc * total_anchors // 2
 
         # 1. Generate proposals from bbox deltas and shifted anchors
-        all_anchors = keras_rcnn.backend.shift((rr, cc), self.stride)
+        anchors = keras_rcnn.backend.shift((rr, cc), self.stride)
 
         # only keep anchors inside the image
-        inds_inside, anchors = inside_image(all_anchors, metadata,
-                                            self.allowed_border)
+        inds_inside, anchors = inside_image(anchors, metadata, self.allowed_border)
 
-        # 2. obtain indices of gt boxes with the greatest overlap, balanced
-        # labels
-        argmax_overlaps_indices, labels = label(gt_boxes, anchors, inds_inside,
-                                                self.negative_overlap,
-                                                self.positive_overlap,
-                                                self.clobber_positives)
+        # 2. obtain indices of gt boxes with the greatest overlap, balanced labels
+        argmax_overlaps_indices, labels = label(target, anchors, inds_inside, self.negative_overlap, self.positive_overlap, self.clobber_positives)
 
-        gt_boxes = keras.backend.gather(gt_boxes, argmax_overlaps_indices)
+        # Select the target bounding boxes for the generated anchors.
+        target = keras.backend.gather(target, argmax_overlaps_indices)
 
         # Convert fixed anchors in (x, y, w, h) to (dx, dy, dw, dh)
-        bbox_reg_targets = keras_rcnn.backend.bbox_transform(anchors, gt_boxes)
+        target = keras_rcnn.backend.bbox_transform(anchors, target)
+        target = keras.backend.reshape(target, (-1, 4))
 
-        # TODO: Why is bbox_reg_targets' shape (5, ?, 4)? Why is gt_boxes'
-        # shape (None, None, 4) and not (None, 4)?
-        bbox_reg_targets = keras.backend.reshape(bbox_reg_targets, (-1, 4))
+        inside_weights, outside_weights = inside_and_outside_weights(anchors, labels, self.positive_weight, self.proposed_inside_weights)
 
-        # map up to original set of anchors
+        anchors = keras.backend.expand_dims(anchors, axis=0)
+
         labels = unmap(labels, total_anchors, inds_inside, fill=-1)
-        bbox_reg_targets = unmap(bbox_reg_targets, total_anchors, inds_inside,
-                                 fill=0)
-
         labels = keras.backend.expand_dims(labels, axis=0)
-        bbox_reg_targets = keras.backend.expand_dims(bbox_reg_targets, axis=0)
-        all_anchors = keras.backend.expand_dims(all_anchors, axis=0)
 
-        # TODO: implement inside and outside weights
-        return [all_anchors, labels, bbox_reg_targets]
+        target = unmap(target, total_anchors, inds_inside)
+        target = keras.backend.expand_dims(target, axis=0)
+
+        inside_weights = unmap(inside_weights, total_anchors, inds_inside)
+        inside_weights = keras.backend.expand_dims(inside_weights, axis=0)
+
+        outside_weights = unmap(outside_weights, total_anchors, inds_inside)
+        outside_weights = keras.backend.expand_dims(outside_weights, axis=0)
+
+        return [anchors, labels, target, inside_weights, outside_weights]
 
     def compute_output_shape(self, input_shape):
-        return [(1, None, 4), (1, None), (1, None, 4)]
+        return [
+            (1, None, 4),
+            (1, None),
+            (1, None, 4),
+            (1, None, 4),
+            (1, None, 4)
+        ]
 
     def compute_mask(self, inputs, mask=None):
-        # unfortunately this is required
-        return 3 * [None]
+        return 5 * [None]
 
 
 def balance(labels):
@@ -124,8 +140,7 @@ def balance(labels):
     return labels
 
 
-def label(y_true, y_pred, inds_inside, negative_overlap=0.3,
-          positive_overlap=0.7, clobber_positives=False):
+def label(y_true, y_pred, inds_inside, negative_overlap=0.3, positive_overlap=0.7, clobber_positives=False):
     """
     Create bbox labels.
     label: 1 is positive, 0 is negative, -1 is do not care
@@ -140,41 +155,34 @@ def label(y_true, y_pred, inds_inside, negative_overlap=0.3,
     :return: indices of gt boxes with the greatest overlap, balanced labels
     """
     ones = keras.backend.ones_like(inds_inside, dtype=keras.backend.floatx())
+
     labels = ones * -1
+
     zeros = keras.backend.zeros_like(inds_inside, dtype=keras.backend.floatx())
 
-    argmax_overlaps_inds, max_overlaps, gt_argmax_overlaps_inds = overlapping(
-        y_pred, y_true, inds_inside)
+    argmax_overlaps_inds, max_overlaps, gt_argmax_overlaps_inds = overlapping(y_pred, y_true, inds_inside)
 
     # Assign background labels first so that positive labels can clobber them.
     if not clobber_positives:
-        labels = keras_rcnn.backend.where(
-            keras.backend.less(max_overlaps, negative_overlap), zeros, labels)
+        labels = keras_rcnn.backend.where(keras.backend.less(max_overlaps, negative_overlap), zeros, labels)
 
     # fg label: for each gt, anchor with highest overlap
 
     # TODO: generalize unique beyond 1D
-    unique_indices, unique_indices_indices = keras_rcnn.backend.unique(
-        gt_argmax_overlaps_inds, return_index=True)
+    unique_indices, unique_indices_indices = keras_rcnn.backend.unique(gt_argmax_overlaps_inds, return_index=True)
     inverse_labels = keras.backend.gather(-1 * labels, unique_indices)
     unique_indices = keras.backend.expand_dims(unique_indices, 1)
 
-    updates = keras.backend.ones_like(
-        keras.backend.reshape(unique_indices, (-1,)),
-        dtype=keras.backend.floatx())
-    labels = keras_rcnn.backend.scatter_add_tensor(labels, unique_indices,
-                                                   inverse_labels + updates)
+    updates = keras.backend.ones_like(keras.backend.reshape(unique_indices, (-1,)), dtype=keras.backend.floatx())
+    labels = keras_rcnn.backend.scatter_add_tensor(labels, unique_indices, inverse_labels + updates)
 
     # Assign foreground labels based on IoU overlaps that are higher than
     # RPN_POSITIVE_OVERLAP.
-    labels = keras_rcnn.backend.where(
-        keras.backend.greater_equal(max_overlaps, positive_overlap), ones,
-        labels)
+    labels = keras_rcnn.backend.where(keras.backend.greater_equal(max_overlaps, positive_overlap), ones, labels)
 
     if clobber_positives:
         # assign bg labels last so that negative labels can clobber positives
-        labels = keras_rcnn.backend.where(
-            keras.backend.less(max_overlaps, negative_overlap), zeros, labels)
+        labels = keras_rcnn.backend.where(keras.backend.less(max_overlaps, negative_overlap), zeros, labels)
 
     return argmax_overlaps_inds, balance(labels)
 
@@ -187,7 +195,6 @@ def overlapping(anchors, gt_boxes, inds_inside):
     :param inds_inside:
     :return:
     """
-
     assert keras.backend.ndim(anchors) == 2
     assert keras.backend.ndim(gt_boxes) == 2
 
@@ -199,8 +206,7 @@ def overlapping(anchors, gt_boxes, inds_inside):
 
     arranged = keras.backend.arange(0, keras.backend.shape(inds_inside)[0])
 
-    indices = keras.backend.stack(
-        [arranged, keras.backend.cast(argmax_overlaps_inds, "int32")], axis=0)
+    indices = keras.backend.stack([arranged, keras.backend.cast(argmax_overlaps_inds, "int32")], axis=0)
 
     indices = keras.backend.transpose(indices)
 
@@ -360,9 +366,15 @@ def inside_and_outside_weights(anchors, subsample, positive_weight, proposed_ins
         inside_weights:  Inside bounding-box weights.
         outside_weights: Outside bounding-box weights.
     """
+    # if proposed_inside_weights is None:
+    #     proposed_inside_weights = [1.0, 1.0, 1.0, 1.0]
+
     number_of_anchors = keras.backend.int_shape(anchors)[0]
 
-    proposed_inside_weights = keras.backend.constant([proposed_inside_weights])
+    # import IPython
+    # IPython.embed()
+
+    proposed_inside_weights = keras.backend.constant(proposed_inside_weights)
     proposed_inside_weights = keras.backend.tile(proposed_inside_weights, (number_of_anchors, 1))
 
     positive_condition = keras.backend.equal(subsample, 1)

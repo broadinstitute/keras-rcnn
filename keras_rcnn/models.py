@@ -124,7 +124,7 @@ def _train(classes, training_options=None):
 
         deltas, scores = _extract_proposals(options)(features)
 
-        all_anchors, rpn_labels, bounding_box_targets = keras_rcnn.layers.AnchorTarget(
+        all_anchors, rpn_labels, bounding_box_targets, inside_weights, outside_weights = keras_rcnn.layers.AnchorTarget(
             allowed_border=training_options["anchor_target"]["allowed_border"],
             clobber_positives=training_options["anchor_target"]["clobber_positives"],
             negative_overlap=training_options["anchor_target"]["negative_overlap"],
