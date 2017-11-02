@@ -72,9 +72,9 @@ class AnchorTarget(keras.layers.Layer):
         target = target[0]
 
         # TODO: Fix usage of batch index
-        rr, cc, total_anchors = keras.backend.int_shape(deltas)[1:]
+        rr, cc, number_of_anchors = keras.backend.int_shape(deltas)[1:]
 
-        total_anchors = rr * cc * total_anchors // 2
+        number_of_anchors = rr * cc * number_of_anchors // 2
 
         # 1. Generate proposals from bbox deltas and shifted anchors
         anchors = keras_rcnn.backend.shift((rr, cc), self.stride)
@@ -96,16 +96,16 @@ class AnchorTarget(keras.layers.Layer):
 
         anchors = keras.backend.expand_dims(anchors, axis=0)
 
-        labels = unmap(labels, total_anchors, inds_inside, fill=-1)
+        labels = unmap(labels, number_of_anchors, inds_inside, fill=-1)
         labels = keras.backend.expand_dims(labels, axis=0)
 
-        target = unmap(target, total_anchors, inds_inside)
+        target = unmap(target, number_of_anchors, inds_inside)
         target = keras.backend.expand_dims(target, axis=0)
 
-        inside_weights = unmap(inside_weights, total_anchors, inds_inside)
+        inside_weights = unmap(inside_weights, number_of_anchors, inds_inside)
         inside_weights = keras.backend.expand_dims(inside_weights, axis=0)
 
-        outside_weights = unmap(outside_weights, total_anchors, inds_inside)
+        outside_weights = unmap(outside_weights, number_of_anchors, inds_inside)
         outside_weights = keras.backend.expand_dims(outside_weights, axis=0)
 
         return [anchors, labels, target, inside_weights, outside_weights]
