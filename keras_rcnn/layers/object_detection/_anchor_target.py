@@ -352,7 +352,7 @@ def inside_image(boxes, im_info, allowed_border=0):
     return indices[:, 0], keras.backend.reshape(gathered, [-1, 4])
 
 
-def inside_and_outside_weights(anchors, subsample, positive_weight, proposed_inside_weights):
+def inside_and_outside_weights(anchors, subsample, positive_weight=-0.1, proposed_inside_weights=None):
     """
     Creates the inside_weights and outside_weights bounding-box weights.
 
@@ -366,15 +366,12 @@ def inside_and_outside_weights(anchors, subsample, positive_weight, proposed_ins
         inside_weights:  Inside bounding-box weights.
         outside_weights: Outside bounding-box weights.
     """
-    # if proposed_inside_weights is None:
-    #     proposed_inside_weights = [1.0, 1.0, 1.0, 1.0]
+    if proposed_inside_weights is None:
+        proposed_inside_weights = [1.0, 1.0, 1.0, 1.0]
 
-    number_of_anchors = keras.backend.int_shape(anchors)[0]
+    number_of_anchors = keras.backend.shape(anchors)[0]
 
-    # import IPython
-    # IPython.embed()
-
-    proposed_inside_weights = keras.backend.constant(proposed_inside_weights)
+    proposed_inside_weights = keras.backend.constant([proposed_inside_weights])
     proposed_inside_weights = keras.backend.tile(proposed_inside_weights, (number_of_anchors, 1))
 
     positive_condition = keras.backend.equal(subsample, 1)
